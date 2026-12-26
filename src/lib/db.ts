@@ -1,36 +1,35 @@
-import path from "node:path";
+import { Pool } from "pg";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
-import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+import { attachDatabasePool } from "@vercel/functions";
 
-const globalForPrisma = globalThis as unknown as { prisma: PrismaClient | undefined };
-
-function databaseUrl(): string {
-  const url = process.env.DATABASE_URL ?? "file:./dev.db";
-  if (url.startsWith("file:")) {
-    const filePath = url.slice("file:".length);
-    const resolved = path.isAbsolute(filePath)
-      ? filePath
-      : path.join(/*turbopackIgnore: true*/ process.cwd(), filePath);
-    return `file:${resolved}`;
-  }
-  return url;
-}
+const globalForPrisma = globalThis as unknown as {
+  prisma: PrismaClient | undefined;
+  pgPool: Pool | undefined;
+};
 
 function createPrismaClient(): PrismaClient {
-  const adapter = new PrismaBetterSqlite3({ url: databaseUrl() });
+  const pool =
+    globalForPrisma.pgPool ??
+    new Pool({
+      connectionString: process.env.DATABASE_URL_POOLED ?? process.env.DATABASE_URL,
+    });
+
+  if (process.env.VERCEL) {
+    attachDatabasePool(pool);
+  } else if (process.env.NODE_ENV !== "production") {
+    globalForPrisma.pgPool = pool;
+  }
+
+  const adapter = new PrismaPg(pool);
   return new PrismaClient({
     adapter,
-    log:
-      process.env.NODE_ENV === "development"
-        ? ["error", "warn"]
-        : ["error"],
+    log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
   });
 }
 
 function getPrismaClient(): PrismaClient {
   const cached = globalForPrisma.prisma;
-  // Hot reload can keep a client generated before new models existed.
-  // Hot reload can keep a client generated before new models existed.
   if (
     cached &&
     typeof (cached as { routingRule?: unknown }).routingRule !== "undefined" &&
