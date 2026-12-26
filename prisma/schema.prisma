@@ -1,0 +1,680 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Tenant {
+  id           String   @id @default(cuid())
+  name         String
+  slug         String   @unique
+  supportEmail String?
+  gstin        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  users           User[]
+  projects        Project[]
+  contacts        Contact[]
+  projectLeads    ProjectLead[]
+  channelPartners ChannelPartner[]
+  bookings        Booking[]
+  auditLogs       AuditLog[]
+  callSheets      CallSheet[]
+  routingRules    RoutingRule[]
+  integrations    IntegrationAccount[]
+  projectAssets   ProjectAsset[]
+  projectFaqs     ProjectFaq[]
+  notifications   NotificationEvent[]
+  whatsappMessages WhatsAppMessage[]
+}
+
+model Project {
+  id          String   @id @default(cuid())
+  tenantId    String
+  name        String
+  slug        String
+  projectType String   @default("RESIDENTIAL")
+  address        String?
+  city           String?
+  state          String?
+  status         String   @default("ACTIVE")
+  reraNumber     String?
+  possessionDate String?
+  amenities      String?
+  highlights     String?
+  paymentPlan    String?
+  createdAt      DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant              Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  towers              Tower[]
+  projectLeads        ProjectLead[]
+  siteVisits          SiteVisit[]
+  costSheets          CostSheet[]
+  bookings            Booking[]
+  callSheets          CallSheet[]
+  constructionUpdates ConstructionUpdate[]
+  assets              ProjectAsset[]
+  faqs                ProjectFaq[]
+
+  @@unique([tenantId, slug])
+  @@index([tenantId])
+  @@index([status])
+}
+
+model Tower {
+  id        String   @id @default(cuid())
+  projectId String
+  name      String
+  floors    Int?
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  units   Unit[]
+
+  @@index([projectId])
+}
+
+model Unit {
+  id          String   @id @default(cuid())
+  towerId     String
+  unitNumber  String
+  floor       Int?
+  unitType    String?
+  carpetArea  Float?
+  builtUpArea Float?
+  basePrice   Int?
+  facing      String?
+  status      String   @default("AVAILABLE")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tower      Tower      @relation(fields: [towerId], references: [id], onDelete: Cascade)
+  unitHolds  UnitHold[]
+  bookings   Booking[]
+  costSheets CostSheet[]
+
+  @@unique([towerId, unitNumber])
+  @@index([towerId])
+  @@index([status])
+}
+
+model User {
+  id                String   @id @default(cuid())
+  tenantId          String?
+  email             String   @unique
+  passwordHash      String
+  fullName          String
+  phone             String?
+  role              String
+  isActive          Boolean  @default(true)
+  /// JSON map of notification preference keys → boolean
+  notificationPrefs String?
+  /// JSON map of delivery channels (email | push | whatsapp) → boolean
+  notificationChannels String?
+  /// JSON map of personal work/calling/UI preferences
+  preferences          String?
+  passwordChangedAt    DateTime?
+  profileEditedAt      DateTime?
+  createdAt            DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  tenant              Tenant?              @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  assignedLeads       ProjectLead[]        @relation("LeadAssignee")
+  callLogs            CallLog[]
+  siteVisits          SiteVisit[]
+  unitHolds           UnitHold[]
+  channelPartner      ChannelPartner?
+  salesBookings       Booking[]            @relation("BookingSalesExecutive")
+  auditLogs           AuditLog[]
+  callSheetsAssigned  CallSheet[]          @relation("CallSheetAssignee")
+  callSheetsCreated   CallSheet[]          @relation("CallSheetCreator")
+  passwordResetTokens PasswordResetToken[]
+  pushSubscriptions   PushSubscription[]
+  notifications       NotificationEvent[]
+  uploadedAssets      ProjectAsset[]       @relation("AssetUploader")
+  sentWhatsappMessages WhatsAppMessage[]   @relation("WhatsAppSender")
+
+  @@index([tenantId])
+  @@index([role])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model RoutingRule {
+  id          String   @id @default(cuid())
+  tenantId    String
+  name        String
+  slaMinutes  Int      @default(15)
+  projectId   String?
+  assignPool  String   @default("TELECALLERS")
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([isActive])
+}
+
+model ConstructionUpdate {
+  id          String   @id @default(cuid())
+  projectId   String
+  label       String
+  percentComplete Int  @default(0)
+  targetDate  String?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
+model Contact {
+  id        String   @id @default(cuid())
+  tenantId  String
+  fullName  String
+  phone     String
+  email     String?
+  city      String?
+  source    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  projectLeads ProjectLead[]
+  bookings     Booking[]
+
+  @@index([tenantId])
+  @@index([phone])
+  @@index([fullName])
+}
+
+model ProjectLead {
+  id             String    @id @default(cuid())
+  tenantId       String
+  projectId      String
+  contactId      String
+  assignedToId   String?
+  stage          String    @default("NEW")
+  source         String?
+  subSource      String?
+  aiScore        Int?
+  aiScoreReason  String?
+  budgetMin      Int?
+  budgetMax      Int?
+  preferredUnit  String?
+  notes          String?
+  /// OPEN | IN_PROGRESS | DONE | PARKED
+  callStatus     String    @default("OPEN")
+  /// Last disposition from calling sheet
+  lastDisposition String?
+  intentTag      String?
+  attemptCount   Int       @default(0)
+  nextFollowUpAt DateTime?
+  lastContactAt   DateTime?
+  assignedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  tenant         Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project        Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  contact        Contact         @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  assignedTo     User?           @relation("LeadAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  callLogs       CallLog[]
+  siteVisits     SiteVisit[]
+  unitHolds      UnitHold[]
+  cpLeadLock     CpLeadLock?
+  bookings       Booking[]
+  callSheetItems CallSheetItem[]
+  whatsappMessages WhatsAppMessage[]
+
+  @@index([tenantId])
+  @@index([projectId])
+  @@index([contactId])
+  @@index([assignedToId])
+  @@index([stage])
+  @@index([aiScore])
+  @@index([source])
+  @@index([callStatus])
+  @@index([nextFollowUpAt])
+  @@index([assignedAt])
+}
+
+model CallSheet {
+  id           String   @id @default(cuid())
+  tenantId     String
+  projectId    String
+  name         String
+  description  String?
+  status       String   @default("ACTIVE")
+  allottedDate DateTime @default(now())
+  batchId      String?
+  assignedToId String?
+  createdById  String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenant     Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project    Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assignedTo User?           @relation("CallSheetAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  createdBy  User            @relation("CallSheetCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  items      CallSheetItem[]
+
+  @@index([tenantId])
+  @@index([projectId])
+  @@index([assignedToId])
+  @@index([status])
+  @@index([allottedDate])
+  @@index([batchId])
+}
+
+model CallSheetItem {
+  id            String    @id @default(cuid())
+  callSheetId   String
+  projectLeadId String
+  sortOrder     Int       @default(0)
+  /// PENDING | OPEN | DONE | SKIPPED
+  status        String    @default("PENDING")
+  disposition   String?
+  notes         String?
+  attemptedAt   DateTime?
+  completedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  callSheet   CallSheet   @relation(fields: [callSheetId], references: [id], onDelete: Cascade)
+  projectLead ProjectLead @relation(fields: [projectLeadId], references: [id], onDelete: Cascade)
+
+  @@unique([callSheetId, projectLeadId])
+  @@index([callSheetId])
+  @@index([projectLeadId])
+  @@index([status])
+}
+
+model CallLog {
+  id            String   @id @default(cuid())
+  projectLeadId String
+  userId        String
+  direction     String
+  durationSec   Int?
+  outcome       String?
+  notes         String?
+  /// EXOTEL | MANUAL | TEL
+  provider      String?
+  externalId    String?
+  recordingUrl  String?
+  calledAt      DateTime @default(now())
+  createdAt     DateTime @default(now())
+
+  projectLead ProjectLead     @relation(fields: [projectLeadId], references: [id], onDelete: Cascade)
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  aiAnalysis  CallAiAnalysis?
+
+  @@index([projectLeadId])
+  @@index([userId])
+  @@index([calledAt])
+  @@index([externalId])
+}
+
+model CallAiAnalysis {
+  id             String   @id @default(cuid())
+  callLogId      String   @unique
+  sentiment      String?
+  intent         String?
+  summary        String?
+  nextBestAction String?
+  objectionTags  String?
+  qualityScore   Int?
+  createdAt      DateTime @default(now())
+
+  callLog CallLog @relation(fields: [callLogId], references: [id], onDelete: Cascade)
+}
+
+model SiteVisit {
+  id            String    @id @default(cuid())
+  projectLeadId String
+  projectId     String
+  userId        String
+  scheduledAt   DateTime
+  status        String    @default("SCHEDULED")
+  feedback      String?
+  completedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  projectLead ProjectLead @relation(fields: [projectLeadId], references: [id], onDelete: Cascade)
+  project     Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([projectLeadId])
+  @@index([projectId])
+  @@index([userId])
+  @@index([scheduledAt])
+  @@index([status])
+}
+
+model UnitHold {
+  id            String    @id @default(cuid())
+  unitId        String
+  userId        String
+  projectLeadId String?
+  reason        String?
+  /// PENDING_APPROVAL | ACTIVE | REJECTED | RELEASED | EXPIRED | CONVERTED
+  status        String    @default("ACTIVE")
+  expiresAt     DateTime
+  releasedAt    DateTime?
+  decidedById   String?
+  decidedAt     DateTime?
+  decisionNote  String?
+  createdAt     DateTime  @default(now())
+
+  unit        Unit         @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectLead ProjectLead? @relation(fields: [projectLeadId], references: [id], onDelete: SetNull)
+
+  @@index([unitId])
+  @@index([userId])
+  @@index([expiresAt])
+  @@index([status])
+}
+
+model CostSheet {
+  id         String   @id @default(cuid())
+  projectId  String
+  unitId     String?
+  name       String
+  basePrice  Int
+  floorRise  Int      @default(0)
+  parking    Int      @default(0)
+  club       Int      @default(0)
+  other      Int      @default(0)
+  discount   Int      @default(0)
+  gstRate    Float    @default(0.05)
+  total      Int
+  breakdown  String?
+  /// DRAFT | PENDING_APPROVAL | APPROVED | REJECTED
+  status        String    @default("APPROVED")
+  projectLeadId String?
+  createdById   String?
+  decidedById   String?
+  decidedAt     DateTime?
+  decisionNote  String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  unit    Unit?   @relation(fields: [unitId], references: [id], onDelete: SetNull)
+
+  @@index([projectId])
+  @@index([unitId])
+  @@index([status])
+}
+
+model ChannelPartner {
+  id             String   @id @default(cuid())
+  tenantId       String
+  userId         String?  @unique
+  firmName       String
+  contactPerson  String?
+  reraId         String?
+  phone          String
+  email          String?
+  commissionRate Float?
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  tenant      Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user        User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  cpLeadLocks CpLeadLock[]
+
+  @@index([tenantId])
+  @@index([phone])
+}
+
+model CpLeadLock {
+  id               String    @id @default(cuid())
+  channelPartnerId String
+  projectLeadId    String    @unique
+  lockedAt         DateTime  @default(now())
+  expiresAt        DateTime?
+
+  channelPartner ChannelPartner @relation(fields: [channelPartnerId], references: [id], onDelete: Cascade)
+  projectLead    ProjectLead    @relation(fields: [projectLeadId], references: [id], onDelete: Cascade)
+
+  @@index([channelPartnerId])
+}
+
+model Booking {
+  id               String    @id @default(cuid())
+  tenantId         String
+  projectId        String
+  unitId           String
+  contactId        String
+  projectLeadId    String?
+  salesExecutiveId String?
+  status           String    @default("TOKEN_PENDING")
+  bookingAmount    Int?
+  agreementValue   Int?
+  tokenNumber      String?
+  bookedAt         DateTime  @default(now())
+  confirmedAt      DateTime?
+  cancelledAt      DateTime?
+  cancelReason     String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  tenant          Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project         Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  unit            Unit              @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  contact         Contact           @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  projectLead     ProjectLead?      @relation(fields: [projectLeadId], references: [id], onDelete: SetNull)
+  salesExecutive  User?             @relation("BookingSalesExecutive", fields: [salesExecutiveId], references: [id], onDelete: SetNull)
+  paymentSchedule PaymentSchedule[]
+
+  @@index([tenantId])
+  @@index([projectId])
+  @@index([unitId])
+  @@index([contactId])
+  @@index([status])
+}
+
+model PaymentSchedule {
+  id          String    @id @default(cuid())
+  bookingId   String
+  milestone   String
+  dueDate     DateTime
+  amount      Int
+  status      String    @default("PENDING")
+  paidAt      DateTime?
+  receiptRef  String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId])
+  @@index([dueDate])
+  @@index([status])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  tenantId   String
+  userId     String?
+  entityType String
+  entityId   String
+  action     String
+  metadata   String?
+  createdAt  DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User?  @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([userId])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+/// Per-tenant integration connection state (secrets stay in env).
+model IntegrationAccount {
+  id         String    @id @default(cuid())
+  tenantId   String
+  /// META | PORTAL_99ACRES | PORTAL_MAGICBRICKS | EXOTEL | WHATSAPP | EMAIL | STORAGE | CALENDAR | PUSH | AI
+  provider   String
+  status     String    @default("DISCONNECTED")
+  configJson String?
+  lastSyncAt DateTime?
+  lastError  String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, provider])
+  @@index([tenantId])
+  @@index([provider])
+}
+
+model ProjectAsset {
+  id           String   @id @default(cuid())
+  tenantId     String
+  projectId    String
+  name         String
+  mimeType     String
+  sizeBytes    Int
+  storageKey   String
+  /// BROCHURE | FLOOR_PLAN | PRICE_SHEET | RERA | MAP | OTHER
+  category     String   @default("BROCHURE")
+  /// INTERNAL | CP | PUBLIC
+  visibility   String   @default("INTERNAL")
+  shareCount   Int      @default(0)
+  viewCount    Int      @default(0)
+  uploadedById String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenant     Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project    Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  uploadedBy User?   @relation("AssetUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([projectId])
+  @@index([visibility])
+}
+
+model ProjectFaq {
+  id          String   @id @default(cuid())
+  tenantId    String
+  projectId   String
+  question    String
+  answer      String
+  /// GENERAL | PRICING | POSSESSION | RERA | AMENITIES | LOAN | OBJECTION
+  category    String   @default("GENERAL")
+  sortOrder   Int      @default(0)
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([projectId])
+  @@index([category])
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String
+  p256dh    String
+  auth      String
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, endpoint])
+  @@index([userId])
+}
+
+model NotificationEvent {
+  id        String   @id @default(cuid())
+  tenantId  String
+  userId    String
+  type      String
+  title     String
+  body      String
+  href      String?
+  /// in_app | email | push | whatsapp
+  channel   String   @default("in_app")
+  status    String   @default("PENDING")
+  /// Stable key so scheduled jobs never send the same alert twice.
+  dedupeKey String?
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([userId])
+  @@index([createdAt])
+  @@index([status])
+  @@index([userId, channel, readAt])
+  @@index([userId, dedupeKey])
+}
+
+model WhatsAppMessage {
+  id            String    @id @default(cuid())
+  tenantId      String
+  projectLeadId String
+  /// INBOUND | OUTBOUND
+  direction     String
+  /// TEXT | DOCUMENT | IMAGE | AUDIO | VIDEO | TEMPLATE
+  type          String    @default("TEXT")
+  body          String?
+  mediaUrl      String?
+  mediaName     String?
+  mimeType      String?
+  senderUserId  String?
+  externalId    String?   @unique
+  /// QUEUED | SENT | DELIVERED | READ | FAILED
+  status        String    @default("SENT")
+  readByAgentAt DateTime?
+  createdAt     DateTime  @default(now())
+
+  tenant      Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  projectLead ProjectLead @relation(fields: [projectLeadId], references: [id], onDelete: Cascade)
+  sender      User?       @relation("WhatsAppSender", fields: [senderUserId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([projectLeadId, createdAt])
+  @@index([senderUserId])
+  @@index([direction, readByAgentAt])
+}

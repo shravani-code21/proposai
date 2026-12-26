@@ -1,0 +1,16 @@
+{
+  "name": "PropOS AI",
+  "short_name": "PropOS",
+  "description": "AI-native real estate sales operating system",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f5f7",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "48x48",
+      "type": "image/x-icon"
+    }
+  ]
+}
