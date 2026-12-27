@@ -138,7 +138,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const headerExtra = (
     <Link
       href="/projects"
-      className="hidden max-w-[220px] truncate rounded-full border border-border bg-bg px-3 py-1.5 text-xs font-semibold text-ink hover:border-accent/30 hover:bg-accent-soft hover:text-accent-ink sm:inline-block"
+      className="hidden max-w-[180px] truncate rounded-full border border-border bg-bg px-3 py-1.5 text-xs font-semibold text-ink hover:border-accent/30 hover:bg-accent-soft hover:text-accent-ink sm:inline-block lg:hidden"
       title="Switch project"
     >
       {activeProject?.name ?? "All projects"}

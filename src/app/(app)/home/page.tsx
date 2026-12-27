@@ -1,8 +1,21 @@
 import Link from "next/link";
+import {
+  ArrowRight,
+  BarChart3,
+  Building2,
+  CalendarClock,
+  CheckCircle2,
+  ChevronRight,
+  ClipboardList,
+  Clock,
+  MessageCircle,
+  PhoneCall,
+  Plus,
+  Users,
+} from "lucide-react";
 import { PageHeader } from "@/components/patterns/page-header";
-import { StatStrip } from "@/components/patterns/stat-strip";
+import { StatStrip, type StatItem } from "@/components/patterns/stat-strip";
 import { StatusBadge } from "@/components/patterns/status-badge";
-import { ActiveProjectBar } from "@/components/patterns/active-project-bar";
 import { ListPanel, PageSection } from "@/components/patterns/section";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,7 +29,6 @@ import { isManagerOpsRole } from "@/lib/lead-scope";
 import { loadOpsDashboard } from "@/lib/dashboard-data";
 import { HomeDashboardCharts } from "./home-dashboard";
 import { deskActions, deskDescription, deskPrimaryAction } from "./desk-copy";
-import { TodayDesk } from "./today-desk";
 
 export const instant = false;
 
@@ -42,7 +54,6 @@ export default async function SalesDashboardPage() {
     hotLeads,
     bookings,
     recentLeads,
-    activeProject,
     openQueue,
     possibleBuyers,
     callsToday,
@@ -58,7 +69,9 @@ export default async function SalesDashboardPage() {
     dueFollowUpsToday,
   ] = await Promise.all([
     isCaller ? Promise.resolve(0) : prisma.projectLead.count({ where: leadScope }),
-    isCaller ? Promise.resolve(0) : prisma.projectLead.count({ where: { ...leadScope, aiScore: { gte: 75 } } }),
+    isCaller
+      ? Promise.resolve(0)
+      : prisma.projectLead.count({ where: { ...leadScope, aiScore: { gte: 75 } } }),
     isCaller
       ? Promise.resolve(0)
       : prisma.booking.count({
@@ -68,7 +81,7 @@ export default async function SalesDashboardPage() {
       ? Promise.resolve([])
       : prisma.projectLead.findMany({
           where: leadScope,
-          take: 8,
+          take: 6,
           orderBy: { updatedAt: "desc" },
           select: {
             id: true,
@@ -79,12 +92,6 @@ export default async function SalesDashboardPage() {
             project: { select: { name: true } },
           },
         }),
-    !isCaller && activeProjectId
-      ? prisma.project.findFirst({
-          where: { id: activeProjectId, tenantId },
-          select: { name: true },
-        })
-      : Promise.resolve(null),
     prisma.projectLead.count({
       where: { ...leadScope, callStatus: { in: ["OPEN", "IN_PROGRESS"] } },
     }),
@@ -204,8 +211,11 @@ export default async function SalesDashboardPage() {
         nextFollowUpAt: { not: null, lte: todayEnd },
       },
       orderBy: { nextFollowUpAt: "asc" },
-      take: 10,
-      include: {
+      take: 8,
+      select: {
+        id: true,
+        lastDisposition: true,
+        nextFollowUpAt: true,
         contact: { select: { fullName: true } },
         project: { select: { name: true } },
       },
@@ -217,68 +227,146 @@ export default async function SalesDashboardPage() {
   const closureDenom = closedToday + openItemsTotal;
   const closureRate = closureDenom > 0 ? Math.round((closedToday / closureDenom) * 100) : 0;
 
-  const tips: Record<string, { title: string; href: string; blurb: string }[]> = {
+  type ShortcutTile = { title: string; href: string; blurb: string; icon: React.ReactNode };
+
+  const tips: Record<string, ShortcutTile[]> = {
     TELECALLER: [
-      { title: "My call sheets", href: "/call-sheets", blurb: "The names assigned to you today" },
-      { title: "My follow-ups", href: "/follow-ups", blurb: "No-answer and callbacks still open" },
-      { title: "My call log", href: "/calls", blurb: "Every conversation you already logged" },
+      { title: "Call sheets", href: "/call-sheets", blurb: "Assigned today", icon: <ClipboardList className="h-4 w-4" /> },
+      { title: "Follow-ups", href: "/follow-ups", blurb: "Callbacks due", icon: <CalendarClock className="h-4 w-4" /> },
+      { title: "WhatsApp", href: "/whatsapp", blurb: "Your customer chats", icon: <MessageCircle className="h-4 w-4" /> },
+      { title: "Leads", href: "/leads", blurb: "All your buckets", icon: <Users className="h-4 w-4" /> },
     ],
     FIELD_SALES: [
-      { title: "Site visits", href: "/site-visits", blurb: "Today’s gallery schedule" },
-      { title: "Inventory", href: "/projects", blurb: "Hold a unit from the stacking plan" },
-      { title: "Bookings", href: "/bookings", blurb: "Tokens you have taken" },
+      { title: "Site visits", href: "/site-visits", blurb: "Gallery schedule", icon: <CalendarClock className="h-4 w-4" /> },
+      { title: "Inventory", href: "/projects", blurb: "Hold a unit", icon: <Building2 className="h-4 w-4" /> },
+      { title: "Bookings", href: "/bookings", blurb: "Tokens taken", icon: <CheckCircle2 className="h-4 w-4" /> },
+      { title: "WhatsApp", href: "/whatsapp", blurb: "Customer chats", icon: <MessageCircle className="h-4 w-4" /> },
     ],
     ACCOUNTS: [
-      { title: "Closures", href: "/bookings", blurb: "Confirm tokens and keep the file moving" },
-      { title: "Reports", href: "/reports", blurb: "Leads, follow-ups, and closures" },
+      { title: "Closures", href: "/bookings", blurb: "Confirm tokens", icon: <CheckCircle2 className="h-4 w-4" /> },
+      { title: "Reports", href: "/reports", blurb: "Sales & funnel", icon: <BarChart3 className="h-4 w-4" /> },
     ],
     POST_SALES: [
-      { title: "Bookings", href: "/bookings", blurb: "Customers after the token" },
-      { title: "Contacts", href: "/contacts", blurb: "Find a buyer without hunting through leads" },
+      { title: "Bookings", href: "/bookings", blurb: "Post-token files", icon: <CheckCircle2 className="h-4 w-4" /> },
+      { title: "Contacts", href: "/contacts", blurb: "Find a buyer", icon: <Users className="h-4 w-4" /> },
     ],
     SITE_ENGINEER: [
-      { title: "Projects", href: "/projects", blurb: "Towers, units, and live status" },
-      { title: "Site visits", href: "/site-visits", blurb: "Who is coming to site today" },
+      { title: "Projects", href: "/projects", blurb: "Towers & units", icon: <Building2 className="h-4 w-4" /> },
+      { title: "Site visits", href: "/site-visits", blurb: "Today’s schedule", icon: <CalendarClock className="h-4 w-4" /> },
     ],
     CP_MANAGER: [
-      { title: "Partner leads", href: "/leads", blurb: "Referrals sitting in the pipeline" },
-      { title: "Projects", href: "/projects", blurb: "Which developments partners can sell" },
+      { title: "Partner leads", href: "/leads", blurb: "CP referrals", icon: <Users className="h-4 w-4" /> },
+      { title: "Projects", href: "/projects", blurb: "Sellable inventory", icon: <Building2 className="h-4 w-4" /> },
     ],
     DEFAULT: [
-      { title: "Assign work", href: "/assign", blurb: "Give today’s list to a telecaller" },
-      { title: "Team calling", href: "/admin/team-calling", blurb: "Who is productive right now" },
-      { title: "Reports", href: "/reports", blurb: "Funnel, sources, and inventory" },
+      { title: "Assign work", href: "/assign", blurb: "Allot sheets", icon: <ClipboardList className="h-4 w-4" /> },
+      { title: "Team calling", href: "/admin/team-calling", blurb: "Live progress", icon: <PhoneCall className="h-4 w-4" /> },
+      { title: "Reports", href: "/reports", blurb: "Funnel & sources", icon: <BarChart3 className="h-4 w-4" /> },
+      { title: "WhatsApp", href: "/whatsapp", blurb: "Team inbox", icon: <MessageCircle className="h-4 w-4" /> },
     ],
   };
 
-  const managerTips = [
-    { title: "Add project", href: "/projects/new", blurb: "Open a new development and seed inventory" },
-    { title: "Assign work", href: "/assign", blurb: "Give a call sheet to a telecaller" },
-    { title: "Team calling", href: "/admin/team-calling", blurb: "Who is connecting, who is stuck" },
-    { title: "Reports", href: "/reports", blurb: "Leads, follow-ups, and closures" },
+  const managerShortcuts: ShortcutTile[] = [
+    { title: "Add project", href: "/projects/new", blurb: "New tower & units", icon: <Plus className="h-4 w-4" /> },
+    { title: "Assign work", href: "/assign", blurb: "Allot call sheets", icon: <ClipboardList className="h-4 w-4" /> },
+    { title: "Team calling", href: "/admin/team-calling", blurb: "Live caller stats", icon: <PhoneCall className="h-4 w-4" /> },
+    { title: "Reports", href: "/reports", blurb: "Funnel & closures", icon: <BarChart3 className="h-4 w-4" /> },
   ];
 
-  const shortcuts = isManager ? managerTips : (tips[user.role] ?? tips.DEFAULT);
+  const shortcuts = isManager ? managerShortcuts : (tips[user.role] ?? tips.DEFAULT);
   const primary = deskPrimaryAction(user.role);
   const callerPrimaryHref =
     isCaller && callerActiveSheets[0] ? `/call-sheets/${callerActiveSheets[0].id}` : primary.href;
 
-  const stats = isCaller
+  const followUpsTotalDue = dashboard.today.overdueFollowUps + dashboard.today.followUpsDue;
+
+  // One clean, non-duplicated KPI strip with crisp white cards + icons + links
+  const stats: StatItem[] = isCaller
     ? [
-        { label: "My open queue", value: String(openQueue), hint: `${openItemsTotal} on active sheets` },
-        { label: "Calls today", value: String(callsToday), hint: `${closureRate}% sheet closure` },
-        { label: "Possible buyers", value: String(possibleBuyers) },
-        { label: "Active sheets", value: String(sheetsCount), hint: carryoverPending > 0 ? `${carryoverPending} carryover open` : "All caught up" },
+        {
+          label: "Open queue",
+          value: String(openQueue),
+          hint: `${openItemsTotal} on active sheets`,
+          href: "/call-sheets",
+          icon: <ClipboardList className="h-4 w-4" />,
+          tone: "accent",
+        },
+        {
+          label: "Calls today",
+          value: String(callsToday),
+          hint: `${closureRate}% sheet closure`,
+          href: "/calls",
+          icon: <PhoneCall className="h-4 w-4" />,
+          tone: "success",
+        },
+        {
+          label: "Possible buyers",
+          value: String(possibleBuyers),
+          hint: "Marked interested",
+          href: "/leads",
+          icon: <Users className="h-4 w-4" />,
+          tone: "default",
+        },
+        {
+          label: "Active sheets",
+          value: String(sheetsCount),
+          hint: carryoverPending > 0 ? `${carryoverPending} carryover` : "All caught up",
+          href: "/call-sheets",
+          icon: <Clock className="h-4 w-4" />,
+          tone: carryoverPending > 0 ? "warning" : "default",
+        },
       ]
     : [
-        { label: "Active leads", value: String(leadCount), hint: `${hotLeads} AI-hot` },
         {
-          label: "Overdue follow-ups",
-          value: String(dashboard.today.overdueFollowUps),
+          label: "Active leads",
+          value: String(leadCount),
+          hint: hotLeads > 0 ? `${hotLeads} AI-hot` : "In pipeline",
+          href: "/leads",
+          icon: <Users className="h-4 w-4" />,
+          tone: "accent",
         },
-        { label: "Calls today", value: String(callsToday) },
-        { label: "Closed bookings", value: String(dashboard.today.bookedCount) },
+        {
+          label: "Calls today",
+          value: String(callsToday),
+          hint: `${openQueue} waiting to call`,
+          href: "/calls",
+          icon: <PhoneCall className="h-4 w-4" />,
+          tone: "success",
+        },
+        {
+          label: "Follow-ups due",
+          value: String(followUpsTotalDue),
+          hint:
+            dashboard.today.overdueFollowUps > 0
+              ? `${dashboard.today.overdueFollowUps} overdue`
+              : "On track today",
+          href: "/follow-ups",
+          icon: <Clock className="h-4 w-4" />,
+          tone:
+            dashboard.today.overdueFollowUps > 0
+              ? "danger"
+              : followUpsTotalDue > 0
+                ? "warning"
+                : "default",
+        },
+        {
+          label: "Closed bookings",
+          value: String(dashboard.today.bookedCount),
+          hint: `${dashboard.today.tokensPending} tokens pending`,
+          href: "/bookings",
+          icon: <CheckCircle2 className="h-4 w-4" />,
+          tone: "default",
+        },
       ];
+
+  const queueItems = deskActions(user.role, dashboard.today, {
+    callsToday,
+    assignedToday,
+    carryoverPending,
+    followUpsPending,
+    closedToday,
+    closureRate,
+  });
 
   return (
     <>
@@ -286,137 +374,305 @@ export default async function SalesDashboardPage() {
         title={`Good day, ${user.fullName.split(" ")[0]}`}
         description={`${roleLabel(user.role)} · ${deskDescription(user.role)}`}
         actions={
-          <Link href={callerPrimaryHref} className="w-full sm:w-auto">
-            <Button variant="accent" size="sm" className="h-11 w-full text-sm sm:h-9 sm:w-auto sm:text-xs">
-              {primary.label}
-            </Button>
-          </Link>
+          <div className="flex w-full items-center gap-2 sm:w-auto">
+            <Link href="/whatsapp" className="sm:order-1">
+              <Button variant="outline" size="sm" className="h-10 px-3 sm:h-9">
+                <MessageCircle className="h-4 w-4 text-accent" />
+                <span className="hidden min-[400px]:inline">WhatsApp</span>
+              </Button>
+            </Link>
+            <Link href={callerPrimaryHref} className="flex-1 sm:order-2 sm:flex-none">
+              <Button variant="accent" size="sm" className="h-10 w-full text-[13.5px] sm:h-9 sm:w-auto sm:text-xs">
+                {primary.label}
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Button>
+            </Link>
+          </div>
         }
       />
-      {!isCaller ? <ActiveProjectBar projectName={activeProject?.name ?? null} /> : null}
-      {!isCaller ? <StatStrip items={stats} /> : null}
-      <TodayDesk
-        actions={deskActions(user.role, dashboard.today, {
-          callsToday,
-          assignedToday,
-          carryoverPending,
-          followUpsPending,
-          closedToday,
-          closureRate,
-        })}
-      />
-      {dueFollowUpsToday.length > 0 ? (
-        <PageSection
-          title={`Follow-ups due today (${dueFollowUpsToday.length})`}
-          description="Callbacks & missed calls scheduled for today or overdue — don't miss a lead."
-          action={
-            <Link href="/follow-ups" className="text-[13px] font-medium text-accent hover:underline">
-              Open follow-ups
-            </Link>
-          }
-        >
-          <ListPanel>
-            {dueFollowUpsToday.map((lead, i) => {
-              const overdue = Boolean(
-                lead.nextFollowUpAt && lead.nextFollowUpAt < todayStart,
-              );
-              return (
+
+      {/* Row 1: Single unified 4-card KPI strip (zero duplicates) */}
+      <StatStrip items={stats} />
+
+      {/* Row 2: 2-Column Action Workspace (stacks cleanly on mobile) */}
+      <div className="mb-8 grid gap-5 xl:grid-cols-[1.45fr_1fr] xl:items-start">
+        {/* Left: Primary Work Queues */}
+        <div className="space-y-5">
+          {isCaller ? (
+            <PageSection
+              title="Your call sheets"
+              description="Tap Start calling to work your assigned list."
+              action={
+                <Link href="/call-sheets" className="text-[12.5px] font-medium text-accent hover:underline">
+                  All sheets
+                </Link>
+              }
+              className="mb-0"
+            >
+              <ListPanel>
+                {callerActiveSheets.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center px-4 py-10 text-center">
+                    <span className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-accent-soft text-accent">
+                      <ClipboardList className="h-5 w-5" />
+                    </span>
+                    <p className="text-sm font-medium text-ink">No active call sheets yet</p>
+                    <p className="mt-0.5 text-xs text-muted">
+                      Your manager will assign sheets here when ready.
+                    </p>
+                  </div>
+                ) : (
+                  callerActiveSheets.map((sheet, i) => {
+                    const total = sheet.items.length;
+                    const closed = sheet.items.filter(
+                      (item) => item.status === "DONE" || item.status === "SKIPPED",
+                    ).length;
+                    const remaining = sheet.items.filter(
+                      (item) => item.status === "PENDING" || item.status === "OPEN",
+                    ).length;
+                    const pct = total > 0 ? Math.round((closed / total) * 100) : 0;
+                    const isCarryover = sheet.allottedDate < todayStart;
+
+                    return (
+                      <div
+                        key={sheet.id}
+                        className={`flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between ${
+                          i > 0 ? "border-t border-border" : ""
+                        }`}
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Link
+                              href={`/call-sheets/${sheet.id}`}
+                              className="truncate text-[14.5px] font-semibold text-ink hover:text-accent hover:underline"
+                            >
+                              {sheet.name}
+                            </Link>
+                            {isCarryover ? <Badge tone="warning">Carryover</Badge> : null}
+                          </div>
+                          <p className="mt-0.5 text-[12.5px] text-muted">
+                            {sheet.project.name} · {formatDate(sheet.allottedDate)} ·{" "}
+                            <span className="font-semibold text-ink">{remaining} left</span> · {closed} done
+                          </p>
+                          <div className="mt-2 h-1.5 w-full max-w-[240px] overflow-hidden rounded-full bg-bg-elevated">
+                            <div
+                              className="h-full rounded-full bg-accent transition-all"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        </div>
+                        <Link
+                          href={`/call-sheets/${sheet.id}`}
+                          className="inline-flex h-10 w-full shrink-0 items-center justify-center rounded-xl bg-accent px-4 text-[13px] font-semibold text-white shadow-[0_2px_6px_rgba(37,99,235,0.22)] hover:bg-accent-hover sm:h-9 sm:w-auto sm:text-xs"
+                        >
+                          Start calling →
+                        </Link>
+                      </div>
+                    );
+                  })
+                )}
+              </ListPanel>
+            </PageSection>
+          ) : null}
+
+          {/* Follow-ups due today */}
+          <PageSection
+            title={
+              dueFollowUpsToday.length > 0
+                ? `Follow-ups due today (${dueFollowUpsToday.length})`
+                : "Follow-ups due today"
+            }
+            description="Callbacks & missed calls scheduled for today or overdue."
+            action={
+              <Link href="/follow-ups" className="text-[12.5px] font-medium text-accent hover:underline">
+                Open follow-ups
+              </Link>
+            }
+            className="mb-0"
+          >
+            <ListPanel>
+              {dueFollowUpsToday.length === 0 ? (
+                <div className="flex flex-col items-center justify-center px-4 py-9 text-center">
+                  <span className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-success-bg text-success">
+                    <CheckCircle2 className="h-5 w-5" />
+                  </span>
+                  <p className="text-sm font-medium text-ink">All caught up on follow-ups</p>
+                  <p className="mt-0.5 text-xs text-muted">
+                    Scheduled callbacks for today will appear here automatically.
+                  </p>
+                </div>
+              ) : (
+                dueFollowUpsToday.map((lead, i) => {
+                  const overdue = Boolean(
+                    lead.nextFollowUpAt && lead.nextFollowUpAt < todayStart,
+                  );
+                  return (
+                    <Link
+                      key={lead.id}
+                      href={`/leads/${lead.id}`}
+                      className={`flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-bg/80 ${
+                        i > 0 ? "border-t border-border" : ""
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="truncate text-[14px] font-semibold text-ink">
+                            {lead.contact.fullName}
+                          </span>
+                          {overdue ? <Badge tone="danger">Overdue</Badge> : null}
+                          {lead.lastDisposition ? (
+                            <Badge tone="warning">
+                              {lead.lastDisposition.replace(/_/g, " ")}
+                            </Badge>
+                          ) : null}
+                        </div>
+                        <p className="mt-0.5 truncate text-xs text-muted">{lead.project.name}</p>
+                      </div>
+                      <span
+                        className={`shrink-0 text-xs font-semibold tabular-nums ${
+                          overdue ? "text-danger" : "text-accent-ink"
+                        }`}
+                      >
+                        {lead.nextFollowUpAt
+                          ? formatDate(lead.nextFollowUpAt, "dd MMM, h:mm a")
+                          : "Today"}
+                      </span>
+                    </Link>
+                  );
+                })
+              )}
+            </ListPanel>
+          </PageSection>
+
+          {/* Recently touched leads (managers/non-callers) */}
+          {!isCaller ? (
+            <PageSection
+              title="Recently touched leads"
+              action={
+                <Link href="/leads" className="text-[12.5px] font-medium text-accent hover:underline">
+                  View all
+                </Link>
+              }
+              className="mb-0"
+            >
+              <ListPanel>
+                {recentLeads.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center px-4 py-9 text-center">
+                    <span className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-accent-soft text-accent">
+                      <Users className="h-5 w-5" />
+                    </span>
+                    <p className="text-sm font-medium text-ink">No leads yet</p>
+                    <p className="mt-0.5 text-xs text-muted">
+                      Upload a call sheet from{" "}
+                      <Link href="/assign" className="font-medium text-accent hover:underline">
+                        Assign work
+                      </Link>{" "}
+                      to get started.
+                    </p>
+                  </div>
+                ) : (
+                  recentLeads.map((lead, i) => (
+                    <Link
+                      key={lead.id}
+                      href={`/leads/${lead.id}`}
+                      className={`flex flex-wrap items-center gap-2.5 px-4 py-3 text-sm transition-colors hover:bg-bg/80 ${
+                        i > 0 ? "border-t border-border" : ""
+                      }`}
+                    >
+                      <span className="min-w-[130px] font-medium text-ink">
+                        {lead.contact.fullName}
+                      </span>
+                      <span className="text-xs text-muted">{lead.project.name}</span>
+                      <StatusBadge status={lead.stage} kind="lead" />
+                      {lead.callStatus ? <StatusBadge status={lead.callStatus} /> : null}
+                      <span className="ml-auto text-[11.5px] tabular-nums text-muted">
+                        {formatDate(lead.updatedAt)}
+                      </span>
+                    </Link>
+                  ))
+                )}
+              </ListPanel>
+            </PageSection>
+          ) : null}
+        </div>
+
+        {/* Right: Action Queues + Quick Actions */}
+        <div className="space-y-5">
+          <PageSection
+            title="Action queues"
+            description="Jump straight into what needs a person."
+            className="mb-0"
+          >
+            <ListPanel>
+              {queueItems.map((q, i) => (
                 <Link
-                  key={lead.id}
-                  href={`/leads/${lead.id}`}
-                  className={`flex flex-col gap-2 px-4 py-3 transition-colors hover:bg-bg/80 sm:flex-row sm:items-center sm:justify-between ${
+                  key={q.label}
+                  href={q.href}
+                  className={`flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-bg/80 ${
                     i > 0 ? "border-t border-border" : ""
                   }`}
                 >
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="truncate text-[14px] font-semibold text-ink">
-                        {lead.contact.fullName}
-                      </span>
-                      {overdue ? <Badge tone="danger">Overdue</Badge> : null}
-                      {lead.lastDisposition ? (
-                        <Badge tone="warning">
-                          {lead.lastDisposition.replace(/_/g, " ")}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <p className="truncate text-[13.5px] font-semibold text-ink">{q.label}</p>
+                      {q.badge ? (
+                        <Badge
+                          tone={
+                            q.tone === "danger"
+                              ? "danger"
+                              : q.tone === "warn"
+                                ? "warning"
+                                : "neutral"
+                          }
+                        >
+                          {q.badge}
                         </Badge>
                       ) : null}
                     </div>
-                    <p className="mt-0.5 text-xs text-muted">{lead.project.name}</p>
+                    <p className="mt-0.5 truncate text-[12px] text-muted">{q.hint}</p>
                   </div>
-                  <span
-                    className={`shrink-0 text-xs font-semibold tabular-nums ${
-                      overdue ? "text-danger" : "text-accent-ink"
-                    }`}
-                  >
-                    {lead.nextFollowUpAt
-                      ? formatDate(lead.nextFollowUpAt, "dd MMM, h:mm a")
-                      : "Today"}
-                  </span>
-                </Link>
-              );
-            })}
-          </ListPanel>
-        </PageSection>
-      ) : null}
-      {isCaller ? (
-        <PageSection
-          title="Your call sheets"
-          description="Tap Start calling to dial your leads."
-          action={
-            <Link href="/call-sheets" className="text-[13px] font-medium text-accent hover:underline">
-              All sheets
-            </Link>
-          }
-        >
-          <ListPanel>
-            {callerActiveSheets.length === 0 ? (
-              <p className="px-4 py-10 text-center text-sm text-muted">
-                No active call sheets assigned right now.
-              </p>
-            ) : (
-              callerActiveSheets.map((sheet, i) => {
-                const closed = sheet.items.filter(
-                  (item) => item.status === "DONE" || item.status === "SKIPPED",
-                ).length;
-                const remaining = sheet.items.filter(
-                  (item) => item.status === "PENDING" || item.status === "OPEN",
-                ).length;
-                const isCarryover = sheet.allottedDate < todayStart;
-
-                return (
-                  <div
-                    key={sheet.id}
-                    className={`flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between ${
-                      i > 0 ? "border-t border-border" : ""
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Link
-                          href={`/call-sheets/${sheet.id}`}
-                          className="text-[15px] font-semibold text-ink hover:text-accent hover:underline"
-                        >
-                          {sheet.name}
-                        </Link>
-                        {isCarryover ? <Badge tone="warning">Carryover</Badge> : null}
-                      </div>
-                      <p className="mt-0.5 text-[13px] text-muted">
-                        {sheet.project.name} · {formatDate(sheet.allottedDate)} ·{" "}
-                        <span className="font-medium text-ink">{remaining} left</span> · {closed} done
-                      </p>
-                    </div>
-                    <Link
-                      href={`/call-sheets/${sheet.id}`}
-                      className="inline-flex h-10 w-full shrink-0 items-center justify-center rounded-[10px] bg-accent px-4 text-sm font-semibold text-white shadow-[0_2px_6px_rgba(37,99,235,0.25)] hover:bg-accent-hover sm:h-9 sm:w-auto sm:text-xs"
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span
+                      className={`min-w-[2.25rem] rounded-lg px-2 py-1 text-center text-[13px] font-semibold tabular-nums ${
+                        q.tone === "danger"
+                          ? "bg-danger-bg text-danger"
+                          : q.tone === "warn"
+                            ? "bg-warning-bg text-warning"
+                            : "bg-bg text-ink"
+                      }`}
                     >
-                      Start calling →
-                    </Link>
+                      {q.value}
+                    </span>
+                    <ChevronRight className="h-4 w-4 text-muted-2" />
                   </div>
-                );
-              })
-            )}
-          </ListPanel>
-        </PageSection>
-      ) : (
+                </Link>
+              ))}
+            </ListPanel>
+          </PageSection>
+
+          <PageSection title="Quick actions" className="mb-0">
+            <div className="grid grid-cols-2 gap-2.5">
+              {shortcuts.map((s) => (
+                <Link
+                  key={s.href + s.title}
+                  href={s.href}
+                  className="tap-card flex flex-col gap-2 rounded-2xl border border-border bg-surface p-3.5 shadow-[var(--shadow-sm)] hover:border-accent/35"
+                >
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-soft text-accent">
+                    {s.icon}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-[13.5px] font-semibold text-ink">{s.title}</p>
+                    <p className="truncate text-[11.5px] text-muted">{s.blurb}</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </PageSection>
+        </div>
+      </div>
+
+      {/* Row 3: Analytics below the actionable desk */}
+      {!isCaller ? (
         <>
           <HomeDashboardCharts
             role={user.role}
@@ -428,70 +684,12 @@ export default async function SalesDashboardPage() {
             dispositions={dashboard.dispositions}
             activity={dashboard.activity}
           />
-
-          <PageSection title="Next steps">
-            <ListPanel>
-              {shortcuts.map((s, i) => (
-                <Link
-                  key={s.href}
-                  href={s.href}
-                  className={`flex items-center justify-between gap-4 px-4 py-3.5 transition-colors hover:bg-bg/80 ${
-                    i > 0 ? "border-t border-border" : ""
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <p className="text-[15px] font-medium text-ink">{s.title}</p>
-                    <p className="mt-0.5 text-[13px] text-muted">{s.blurb}</p>
-                  </div>
-                  <span className="text-[13px] text-accent">Open</span>
-                </Link>
-              ))}
-            </ListPanel>
-          </PageSection>
-
-          <PageSection
-            title="Recently touched leads"
-            action={
-              <Link href="/leads" className="text-[13px] font-medium text-accent hover:underline">
-                View all
-              </Link>
-            }
-          >
-            <ListPanel>
-              {recentLeads.length === 0 ? (
-                <p className="px-4 py-10 text-center text-sm text-muted">
-                  No leads in this scope.
-                </p>
-              ) : (
-                recentLeads.map((lead, i) => (
-                  <Link
-                    key={lead.id}
-                    href={`/leads/${lead.id}`}
-                    className={`flex flex-wrap items-center gap-3 px-4 py-3.5 text-sm transition-colors hover:bg-bg/80 ${
-                      i > 0 ? "border-t border-border" : ""
-                    }`}
-                  >
-                    <span className="min-w-[140px] font-medium text-ink">
-                      {lead.contact.fullName}
-                    </span>
-                    <span className="text-muted">{lead.project.name}</span>
-                    <StatusBadge status={lead.stage} kind="lead" />
-                    {lead.callStatus ? <StatusBadge status={lead.callStatus} /> : null}
-                    <span className="ml-auto text-[12px] tabular-nums text-muted">
-                      {formatDate(lead.updatedAt)}
-                    </span>
-                  </Link>
-                ))
-              )}
-            </ListPanel>
-          </PageSection>
-
-          <p className="text-[13px] text-muted">
+          <p className="text-[12.5px] text-muted">
             {bookings} live bookings in this view
-            {isManager ? ` · ${openQueue} leads still waiting on a call` : null}.
+            {isManager ? ` · ${openQueue} leads waiting on a call` : null}.
           </p>
         </>
-      )}
+      ) : null}
     </>
   );
 }
