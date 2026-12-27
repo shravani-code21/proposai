@@ -279,3 +279,44 @@ h1 {
     margin-left: 0;
   }
 }
+
+/* Tasteful ambient glow & tactile polish preserving the blue/Manrope identity */
+.app-canvas {
+  background-image: radial-gradient(
+    ellipse 70% 240px at 50% -60px,
+    rgba(37, 99, 235, 0.055),
+    transparent 75%
+  );
+}
+
+.tap-card {
+  transition:
+    transform 160ms var(--ease-out),
+    box-shadow 180ms var(--ease-out),
+    border-color 180ms var(--ease-out),
+    background-color 160ms var(--ease-out);
+}
+
+.tap-card:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+.tap-card:active {
+  transform: scale(0.985);
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.shimmer {
+  background: linear-gradient(90deg, #eef1f6 25%, #f7f9fc 50%, #eef1f6 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+}

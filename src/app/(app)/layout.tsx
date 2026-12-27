@@ -11,49 +11,77 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const { user } = await requireAppSession();
   const activeProjectId = await getActiveProjectId();
 
+  const isCaller = user.role === "TELECALLER";
   const [leads, units, bookings, activeProject, projects, currentDbUser] = await Promise.all([
-    prisma.projectLead.findMany({
-      where: {
-        tenantId: user.tenantId,
-        ...(activeProjectId ? { projectId: activeProjectId } : {}),
-      },
-      take: 40,
-      orderBy: { updatedAt: "desc" },
-      include: { contact: true, project: true },
-    }),
-    prisma.unit.findMany({
-      take: 40,
-      orderBy: { updatedAt: "desc" },
-      include: { tower: { include: { project: true } } },
-      where: {
-        tower: {
-          project: {
-            tenantId: user.tenantId ?? undefined,
-            ...(activeProjectId ? { id: activeProjectId } : {}),
+    isCaller
+      ? Promise.resolve([])
+      : prisma.projectLead.findMany({
+          where: {
+            tenantId: user.tenantId,
+            ...(activeProjectId ? { projectId: activeProjectId } : {}),
           },
-        },
-      },
-    }),
-    prisma.booking.findMany({
-      where: {
-        tenantId: user.tenantId,
-        ...(activeProjectId ? { projectId: activeProjectId } : {}),
-      },
-      take: 40,
-      orderBy: { updatedAt: "desc" },
-      include: { contact: true, project: true, unit: true },
-    }),
-    activeProjectId
+          take: 30,
+          orderBy: { updatedAt: "desc" },
+          select: {
+            id: true,
+            contact: { select: { fullName: true } },
+            project: { select: { name: true } },
+          },
+        }),
+    isCaller
+      ? Promise.resolve([])
+      : prisma.unit.findMany({
+          take: 30,
+          orderBy: { updatedAt: "desc" },
+          where: {
+            tower: {
+              project: {
+                tenantId: user.tenantId ?? undefined,
+                ...(activeProjectId ? { id: activeProjectId } : {}),
+              },
+            },
+          },
+          select: {
+            id: true,
+            unitNumber: true,
+            tower: {
+              select: {
+                name: true,
+                projectId: true,
+                project: { select: { name: true } },
+              },
+            },
+          },
+        }),
+    isCaller
+      ? Promise.resolve([])
+      : prisma.booking.findMany({
+          where: {
+            tenantId: user.tenantId,
+            ...(activeProjectId ? { projectId: activeProjectId } : {}),
+          },
+          take: 30,
+          orderBy: { updatedAt: "desc" },
+          select: {
+            id: true,
+            tokenNumber: true,
+            contact: { select: { fullName: true } },
+            unit: { select: { unitNumber: true } },
+          },
+        }),
+    !isCaller && activeProjectId
       ? prisma.project.findFirst({
           where: { id: activeProjectId, tenantId: user.tenantId ?? undefined },
           select: { id: true, name: true },
         })
       : Promise.resolve(null),
-    prisma.project.findMany({
-      where: { tenantId: user.tenantId ?? undefined, status: "ACTIVE" },
-      orderBy: { name: "asc" },
-      select: { id: true, name: true, city: true },
-    }),
+    isCaller
+      ? Promise.resolve([])
+      : prisma.project.findMany({
+          where: { tenantId: user.tenantId ?? undefined, status: "ACTIVE" },
+          orderBy: { name: "asc" },
+          select: { id: true, name: true, city: true },
+        }),
     prisma.user.findUnique({
       where: { id: user.id },
       select: { passwordChangedAt: true, profileEditedAt: true, phone: true, preferences: true },

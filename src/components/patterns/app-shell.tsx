@@ -358,7 +358,7 @@ export function AppShell({
         </div>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col lg:h-full lg:overflow-y-auto">
+      <div className="app-canvas flex min-w-0 flex-1 flex-col lg:h-full lg:overflow-y-auto">
         <header className="glass-header sticky top-0 z-40 flex min-h-14 shrink-0 items-center gap-2.5 border-b border-border/80 bg-surface/90 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-md sm:gap-3 sm:px-6 lg:border-b-0 lg:bg-transparent lg:backdrop-blur-none">
           <Button
             type="button"
@@ -437,7 +437,7 @@ export function AppShell({
       {bottomItems.length > 0 ? (
         <nav
           aria-label="Quick navigation"
-          className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-border/90 bg-surface/95 px-1.5 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_24px_-8px_rgba(15,23,42,0.08)] backdrop-blur-lg lg:hidden"
         >
           <div
             className="grid items-stretch"
@@ -459,20 +459,20 @@ export function AppShell({
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[10.5px] font-medium transition-colors",
-                    active ? "text-accent font-semibold" : "text-muted hover:text-ink",
+                    "relative flex min-h-[58px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[10.5px] font-medium transition-all duration-150 active:scale-95",
+                    active ? "font-semibold text-accent" : "text-muted hover:text-ink",
                   )}
                 >
                   {active ? (
-                    <span className="absolute top-0 h-0.5 w-8 rounded-full bg-accent" />
+                    <span className="absolute top-0 h-[2.5px] w-8 rounded-full bg-accent" />
                   ) : null}
                   <span
                     className={cn(
-                      "flex h-7 w-10 items-center justify-center rounded-full transition-colors",
+                      "flex h-7 w-11 items-center justify-center rounded-full transition-colors",
                       active && "bg-accent-soft text-accent",
                     )}
                   >
-                    <Icon className="h-[18px] w-[18px]" strokeWidth={active ? 2.2 : 1.85} />
+                    <Icon className="h-[19px] w-[19px]" strokeWidth={active ? 2.2 : 1.85} />
                   </span>
                   <span className="max-w-full truncate">{shortLabel}</span>
                 </Link>
@@ -482,10 +482,13 @@ export function AppShell({
               <button
                 type="button"
                 onClick={() => setMobileOpen(true)}
-                className="flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[10.5px] font-medium text-muted transition-colors hover:text-ink"
+                className="relative flex min-h-[58px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[10.5px] font-medium text-muted transition-all duration-150 hover:text-ink active:scale-95"
               >
-                <span className="flex h-7 w-10 items-center justify-center rounded-full">
-                  <Menu className="h-[18px] w-[18px]" strokeWidth={1.85} />
+                <span className="relative flex h-7 w-11 items-center justify-center rounded-full">
+                  <Menu className="h-[19px] w-[19px]" strokeWidth={1.85} />
+                  {onboarding?.profileIncomplete || onboarding?.needsPasswordChange ? (
+                    <span className="absolute right-2 top-0.5 h-2 w-2 rounded-full border border-surface bg-warning" />
+                  ) : null}
                 </span>
                 <span>More</span>
               </button>
@@ -536,7 +539,7 @@ export function AppShell({
               />
             </div>
             <div className="relative z-10 shrink-0 border-t border-border bg-sidebar p-2.5">
-              <div className="rounded-xl border border-border bg-surface p-2.5">
+              <div className="rounded-xl border border-border bg-surface p-3 shadow-[var(--shadow-sm)]">
                 <div className="flex items-center gap-2.5">
                   <UserAvatar name={user.fullName} src={user.avatarUrl} size="md" />
                   <div className="min-w-0 flex-1">
@@ -545,11 +548,35 @@ export function AppShell({
                     <p className="mt-0.5 text-[11px] font-semibold text-accent">{roleLabel(user.role)}</p>
                   </div>
                 </div>
+                {canAccessApp(user.role) ? (
+                  <div className="mt-2.5 grid grid-cols-2 gap-1.5">
+                    <Link
+                      href="/settings/profile"
+                      onClick={() => setMobileOpen(false)}
+                      className="flex h-9 items-center justify-center gap-1 rounded-lg border border-border bg-bg/70 text-xs font-medium text-ink transition-colors active:bg-bg-elevated"
+                    >
+                      Profile
+                      {onboarding?.profileIncomplete ? (
+                        <span className="h-1.5 w-1.5 rounded-full bg-warning" />
+                      ) : null}
+                    </Link>
+                    <Link
+                      href="/settings/security"
+                      onClick={() => setMobileOpen(false)}
+                      className="flex h-9 items-center justify-center gap-1 rounded-lg border border-border bg-bg/70 text-xs font-medium text-ink transition-colors active:bg-bg-elevated"
+                    >
+                      Security
+                      {onboarding?.needsPasswordChange ? (
+                        <span className="h-1.5 w-1.5 rounded-full bg-warning" />
+                      ) : null}
+                    </Link>
+                  </div>
+                ) : null}
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="mt-2.5 w-full justify-start border border-danger/25 bg-danger-bg font-medium text-danger hover:bg-danger/15 hover:text-danger"
+                  className="mt-2 h-9 w-full justify-start border border-danger/25 bg-danger-bg font-medium text-danger hover:bg-danger/15 hover:text-danger"
                   onClick={() => void handleSignOut()}
                 >
                   <LogOut className="h-3.5 w-3.5" />

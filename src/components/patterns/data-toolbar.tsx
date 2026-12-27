@@ -81,13 +81,13 @@ export function DataToolbar({
         </div>
       </div>
       {filters.length > 0 ? (
-        <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2 sm:flex sm:flex-wrap sm:items-center">
+        <div className="no-scrollbar -mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-0.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
           {filters.map((f) => (
             <Select
               key={f.key}
               value={f.value}
               onChange={(e) => f.onChange(e.target.value)}
-              className="h-11 w-full text-base sm:h-9 sm:w-auto sm:min-w-[140px] sm:text-[13px]"
+              className="h-10 w-auto shrink-0 min-w-[132px] text-[13.5px] sm:h-9 sm:min-w-[140px] sm:text-[13px]"
               aria-label={f.label}
             >
               <option value="">{f.label}: All</option>

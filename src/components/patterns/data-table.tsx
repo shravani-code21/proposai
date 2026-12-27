@@ -39,11 +39,11 @@ export function DataTable<T extends { id: string }>({
   return (
     <>
       {/* Mobile Card List */}
-      <div className={cn("space-y-3 sm:hidden", className)}>
+      <div className={cn("space-y-2.5 sm:hidden", className)}>
         {rows.map((row) => (
           <div
             key={row.id}
-            className="panel px-4 py-3.5 shadow-[var(--shadow-sm)]"
+            className="panel rounded-xl px-4 py-3.5 shadow-[var(--shadow-sm)] transition-colors active:bg-bg/70"
           >
             {primaryCol ? (
               <div className="flex items-start justify-between gap-2">

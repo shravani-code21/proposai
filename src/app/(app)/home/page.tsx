@@ -57,18 +57,29 @@ export default async function SalesDashboardPage() {
     callerActiveSheets,
     dueFollowUpsToday,
   ] = await Promise.all([
-    prisma.projectLead.count({ where: leadScope }),
-    prisma.projectLead.count({ where: { ...leadScope, aiScore: { gte: 75 } } }),
-    prisma.booking.count({
-      where: { tenantId, ...projectFilter, status: { not: "CANCELLED" } },
-    }),
-    prisma.projectLead.findMany({
-      where: leadScope,
-      take: 8,
-      orderBy: { updatedAt: "desc" },
-      include: { contact: true, project: true },
-    }),
-    activeProjectId
+    isCaller ? Promise.resolve(0) : prisma.projectLead.count({ where: leadScope }),
+    isCaller ? Promise.resolve(0) : prisma.projectLead.count({ where: { ...leadScope, aiScore: { gte: 75 } } }),
+    isCaller
+      ? Promise.resolve(0)
+      : prisma.booking.count({
+          where: { tenantId, ...projectFilter, status: { not: "CANCELLED" } },
+        }),
+    isCaller
+      ? Promise.resolve([])
+      : prisma.projectLead.findMany({
+          where: leadScope,
+          take: 8,
+          orderBy: { updatedAt: "desc" },
+          select: {
+            id: true,
+            stage: true,
+            callStatus: true,
+            updatedAt: true,
+            contact: { select: { fullName: true } },
+            project: { select: { name: true } },
+          },
+        }),
+    !isCaller && activeProjectId
       ? prisma.project.findFirst({
           where: { id: activeProjectId, tenantId },
           select: { name: true },
