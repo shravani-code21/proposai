@@ -59,9 +59,5 @@ export function StatusBadge({
 }) {
   const map = kind === "unit" ? UNIT_TONES : kind === "lead" ? LEAD_TONES : GENERIC;
   const tone = map[status] ?? "neutral";
-  return (
-    <Badge tone={tone} dot>
-      {labelize(status)}
-    </Badge>
-  );
+  return <Badge tone={tone}>{labelize(status)}</Badge>;
 }

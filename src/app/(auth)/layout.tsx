@@ -82,7 +82,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <div className="relative flex flex-col items-center justify-center px-4 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-[calc(1.5rem+env(safe-area-inset-top))] sm:px-8 lg:px-12">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(ellipse_at_top,rgba(17,17,16,0.045),transparent_70%)]"
+          className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(ellipse_at_top,rgba(37,99,235,0.09),transparent_70%)]"
         />
 
         <div className="relative w-full max-w-[440px] animate-fade-in">

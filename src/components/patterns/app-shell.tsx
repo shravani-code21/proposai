@@ -69,33 +69,31 @@ function NavLinks({
   compact?: boolean;
 }) {
   return (
-    <nav className="flex flex-col gap-4 px-2.5 py-2">
+    <nav className="flex flex-col gap-3 px-2 py-1">
       {groups.map((group) => {
         const collapsedGroup = !compact && Boolean(group.label) && hiddenGroups[group.id];
         return (
-          <div key={group.id} className="space-y-0.5">
+          <div key={group.id} className="space-y-1">
             {group.label && !compact ? (
               <button
                 type="button"
                 onClick={() => toggleGroup(group.id)}
-                className="flex w-full items-center justify-between px-2.5 pb-1 pt-0.5 text-left"
+                className="flex w-full items-center justify-between px-2.5 py-1 text-left"
               >
-                <span className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-muted-2">
-                  {group.label}
-                </span>
+                <span className="px-0.5 text-[12px] font-medium text-muted">{group.label}</span>
                 <ChevronDown
                   className={cn(
-                    "h-3 w-3 text-muted-2/80 transition-transform duration-200",
+                    "h-3.5 w-3.5 text-muted/60 transition-transform duration-200",
                     collapsedGroup && "-rotate-90",
                   )}
                 />
               </button>
             ) : null}
             {group.label && compact ? (
-              <div className="mx-auto my-1.5 h-px w-6 bg-border" />
+              <div className="mx-auto my-1 h-px w-7 bg-border" />
             ) : null}
             {!collapsedGroup ? (
-              <div className="flex flex-col gap-px">
+              <div className="flex flex-col gap-0.5">
                 {group.items.map((item) => {
                   const Icon = iconForHref(item.href);
                   const active = isNavActive(pathname, item.href);
@@ -106,28 +104,31 @@ function NavLinks({
                       title={item.label}
                       onClick={onNavigate}
                       className={cn(
-                        "group relative flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] transition-colors duration-100",
-                        compact && "justify-center px-2 py-2",
+                        "group relative flex items-center gap-3 rounded-lg px-2 py-2 text-[13px] font-medium transition-colors duration-150",
+                        compact && "justify-center px-2",
                         active
-                          ? "bg-[var(--sidebar-active)] font-medium text-ink"
-                          : "font-normal text-muted hover:bg-[var(--sidebar-hover)] hover:text-ink",
+                          ? "bg-accent text-white shadow-[0_2px_8px_rgba(37,99,235,0.28)]"
+                          : "text-ink-soft hover:bg-[var(--sidebar-hover)]",
                       )}
                     >
-                      {active && !compact ? (
-                        <span
-                          aria-hidden="true"
-                          className="absolute inset-y-1.5 left-0 w-[2px] rounded-full bg-ink"
-                        />
-                      ) : null}
-                      <Icon
+                      <span
                         className={cn(
-                          "h-[15px] w-[15px] shrink-0 transition-colors",
-                          active ? "text-ink" : "text-muted-2 group-hover:text-ink-soft",
+                          "flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors",
+                          compact && "h-9 w-9",
+                          active
+                            ? "text-white"
+                            : "text-muted group-hover:text-ink",
                         )}
-                        strokeWidth={active ? 2 : 1.75}
-                      />
+                      >
+                        <Icon className="h-[16px] w-[16px]" strokeWidth={active ? 2.05 : 1.9} />
+                      </span>
                       {!compact ? (
-                        <span className="min-w-0 flex-1 truncate tracking-[-0.01em]">
+                        <span
+                          className={cn(
+                            "min-w-0 flex-1 truncate tracking-[-0.01em]",
+                            active && "font-semibold",
+                          )}
+                        >
                           {item.label}
                         </span>
                       ) : null}
@@ -226,26 +227,24 @@ export function AppShell({
     <div className="flex min-h-dvh bg-bg lg:h-dvh lg:overflow-hidden">
       <aside
         className={cn(
-          "relative hidden h-full shrink-0 flex-col overflow-hidden border-r border-[var(--sidebar-border)] bg-sidebar text-sidebar-text transition-[width] duration-200 ease-out lg:flex",
-          collapsed ? "w-[4.5rem]" : "w-[15.75rem]",
+          "relative hidden h-full shrink-0 flex-col overflow-hidden border-r border-[var(--sidebar-border)] bg-sidebar text-sidebar-text shadow-[2px_0_12px_rgba(15,23,42,0.03)] transition-[width] duration-200 ease-out lg:flex",
+          collapsed ? "w-[5rem]" : "w-[17.25rem]",
         )}
       >
-        <div className="relative z-10 flex items-center justify-between gap-2 px-3.5 pb-3 pt-4">
+        <div className="relative z-10 flex items-center justify-between gap-2 px-3 pb-3 pt-4">
           <Link
             href="/"
-            className={cn("flex min-w-0 items-center gap-2.5", collapsed && "mx-auto")}
+            className={cn("flex min-w-0 items-center gap-3", collapsed && "mx-auto")}
           >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-ink text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]">
-              <Building2 className="h-[16px] w-[16px]" strokeWidth={2} />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-ink text-white">
+              <Building2 className="h-[18px] w-[18px]" strokeWidth={2} />
             </span>
             {!collapsed ? (
               <div className="min-w-0">
-                <p className="truncate text-[15px] font-semibold leading-none tracking-[-0.025em] text-ink">
+                <p className="truncate text-[17px] font-semibold leading-none tracking-tight text-ink">
                   {brand}
                 </p>
-                <p className="mt-1 truncate text-[11px] font-medium text-muted-2">
-                  {portalLabel}
-                </p>
+                <p className="mt-1 truncate text-[12px] text-muted">{portalLabel}</p>
               </div>
             ) : null}
           </Link>
@@ -360,7 +359,7 @@ export function AppShell({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col lg:h-full lg:overflow-y-auto">
-        <header className="glass-header sticky top-0 z-40 flex min-h-13 shrink-0 items-center gap-2.5 px-3 pt-[env(safe-area-inset-top)] sm:gap-3 sm:px-6 lg:px-8">
+        <header className="glass-header sticky top-0 z-40 flex min-h-14 shrink-0 items-center gap-2.5 border-b border-border/80 bg-surface/90 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-md sm:gap-3 sm:px-6 lg:border-b-0 lg:bg-transparent lg:backdrop-blur-none">
           <Button
             type="button"
             variant="ghost"
@@ -460,15 +459,20 @@ export function AppShell({
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "relative flex min-h-[54px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[10.5px] font-medium transition-colors",
-                    active ? "font-semibold text-ink" : "text-muted hover:text-ink",
+                    "relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[10.5px] font-medium transition-colors",
+                    active ? "text-accent font-semibold" : "text-muted hover:text-ink",
                   )}
                 >
                   {active ? (
-                    <span className="absolute top-0 h-[2px] w-7 rounded-full bg-ink" />
+                    <span className="absolute top-0 h-0.5 w-8 rounded-full bg-accent" />
                   ) : null}
-                  <span className="flex h-6 w-9 items-center justify-center">
-                    <Icon className="h-[18px] w-[18px]" strokeWidth={active ? 2.2 : 1.75} />
+                  <span
+                    className={cn(
+                      "flex h-7 w-10 items-center justify-center rounded-full transition-colors",
+                      active && "bg-accent-soft text-accent",
+                    )}
+                  >
+                    <Icon className="h-[18px] w-[18px]" strokeWidth={active ? 2.2 : 1.85} />
                   </span>
                   <span className="max-w-full truncate">{shortLabel}</span>
                 </Link>

@@ -21,12 +21,10 @@ export function PageSection({
         <div className="mb-3 flex items-baseline justify-between gap-3">
           <div className="min-w-0">
             {title ? (
-              <h2 className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">
-                {title}
-              </h2>
+              <h2 className="text-[15px] font-semibold tracking-tight text-ink">{title}</h2>
             ) : null}
             {description ? (
-              <p className="mt-0.5 text-[13px] text-muted-2">{description}</p>
+              <p className="mt-0.5 text-[13px] text-muted">{description}</p>
             ) : null}
           </div>
           {action ? <div className="shrink-0">{action}</div> : null}

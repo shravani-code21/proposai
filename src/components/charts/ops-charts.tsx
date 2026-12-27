@@ -21,20 +21,20 @@ export type ChartSlice = { name: string; value: number };
 export type ChartSeriesPoint = { name: string; [key: string]: string | number };
 
 export const CHART_COLORS = [
-  "#111110",
   "#1d4ed8",
   "#0f766e",
-  "#b45309",
-  "#475569",
-  "#6d28d9",
+  "#d97706",
+  "#7c3aed",
   "#be123c",
   "#0369a1",
-  "#57534e",
+  "#4d7c0f",
+  "#c2410c",
+  "#4338ca",
   "#0e7490",
 ];
-const MUTED = "#78776e";
-const GRID = "#eceae3";
-const CHART_HEIGHT = 240;
+const MUTED = "#6b7280";
+const GRID = "#e8eaed";
+const CHART_HEIGHT = 248;
 
 function formatNumber(value: number) {
   return value.toLocaleString("en-IN");
@@ -54,10 +54,10 @@ function ChartCard({
   children: ReactNode;
 }) {
   return (
-    <section className="relative flex h-full flex-col overflow-visible rounded-[10px] border border-border bg-surface shadow-[0_1px_2px_rgba(17,17,16,0.03)]">
-      <div className="border-b border-border/80 px-5 py-3.5">
-        <h2 className="text-[13.5px] font-semibold tracking-[-0.015em] text-ink">{title}</h2>
-        <p className="mt-0.5 text-[12px] leading-relaxed text-muted">{caption}</p>
+    <section className="relative flex h-full flex-col overflow-visible rounded-2xl border border-border bg-surface">
+      <div className="rounded-t-2xl border-b border-border/80 px-5 py-4">
+        <h2 className="text-[15px] font-semibold tracking-tight text-ink">{title}</h2>
+        <p className="mt-0.5 text-[13px] leading-relaxed text-muted">{caption}</p>
       </div>
       <div className="flex flex-1 flex-col overflow-visible p-5">{children}</div>
     </section>
@@ -135,7 +135,7 @@ function ChartTooltip({
   if (!active || !payload?.length) return null;
 
   return (
-    <div className="min-w-[156px] rounded-lg border border-border-strong bg-white px-3 py-2.5 shadow-[0_12px_28px_-8px_rgba(17,17,16,0.18)]">
+    <div className="min-w-[156px] rounded-xl border border-border bg-white px-3 py-2.5 shadow-[0_16px_40px_rgba(15,23,42,0.18)]">
       {label != null && label !== "" ? (
         <p className="mb-1 text-[11px] font-medium text-muted">{String(label)}</p>
       ) : null}
@@ -359,8 +359,8 @@ export function OpsBarChart({
                     dataKey={bar.key}
                     name={bar.label}
                     fill={bar.color ?? CHART_COLORS[index % CHART_COLORS.length]}
-                    radius={[3, 3, 0, 0]}
-                    maxBarSize={36}
+                    radius={[6, 6, 0, 0]}
+                    maxBarSize={42}
                   />
                 ))}
               </BarChart>
