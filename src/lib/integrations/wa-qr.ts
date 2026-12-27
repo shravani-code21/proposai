@@ -133,7 +133,24 @@ function unwrapMessage(msg: proto.IMessage | null | undefined): proto.IMessage |
   return msg;
 }
 
+export function isServerlessRuntime(): boolean {
+  return Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+}
+
+const SERVERLESS_MSG =
+  "QR-linked WhatsApp requires a persistent always-on Node server (Vercel serverless has a read-only disk and stops background sockets). Run locally with npm run dev for a live QR demo, deploy to an always-on VPS, or switch to Official Meta WhatsApp Cloud API.";
+
 export function getWaQrState(tenantId: string): WaQrSnapshot {
+  if (isServerlessRuntime()) {
+    return {
+      status: "error",
+      qrDataUrl: null,
+      phoneNumber: null,
+      displayName: null,
+      lastError: SERVERLESS_MSG,
+      connectedAt: null,
+    };
+  }
   const s = getOrCreateSession(tenantId);
   return {
     status: s.status,
@@ -371,6 +388,9 @@ async function handleIncomingMessage(
 }
 
 export async function connectWaQr(tenantId: string): Promise<WaQrSnapshot> {
+  if (isServerlessRuntime()) {
+    return getWaQrState(tenantId);
+  }
   const session = getOrCreateSession(tenantId);
   if (session.starting || session.status === "connected" || session.status === "qr") {
     return getWaQrState(tenantId);

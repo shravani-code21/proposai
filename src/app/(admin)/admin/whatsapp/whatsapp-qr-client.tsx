@@ -185,7 +185,7 @@ export function WhatsAppQrClient({ initial }: { initial: WaQrSnapshot }) {
                 <Button
                   type="button"
                   variant="accent"
-                  disabled={busy}
+                  disabled={busy || Boolean(state.lastError?.includes("Vercel serverless"))}
                   onClick={() => runAction("connect")}
                 >
                   <RefreshCw className={cn("mr-1.5 h-4 w-4", busy && "animate-spin")} />
