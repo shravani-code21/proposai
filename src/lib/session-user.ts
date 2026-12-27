@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { auth } from "@/lib/auth";
 import { isRole, type Role } from "@/lib/rbac";
 
@@ -11,6 +12,7 @@ export type SessionUser = {
 };
 
 export async function requireSession(): Promise<SessionUser> {
+  await connection();
   const session = await auth();
   if (!session?.user?.email || !isRole(session.user.role)) {
     redirect("/login");

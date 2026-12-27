@@ -1,5 +1,5 @@
 /* PropOS AI — minimal offline shell (never cache HTML/auth routes to avoid stale dev chunks) */
-const CACHE = "propos-ai-v3";
+const CACHE = "propos-ai-v4";
 const ASSETS = ["/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
