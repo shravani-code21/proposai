@@ -4,7 +4,7 @@ import { badRequest, forbidden, notFound, requireApiUser } from "@/lib/api-auth"
 import { prisma } from "@/lib/db";
 import { getAssetObject } from "@/lib/integrations/storage";
 import { putWaMedia } from "@/lib/integrations/wa-media";
-import { getWaQrState, sendWaQrMessage } from "@/lib/integrations/wa-qr";
+import { getWaEffectiveState, sendWaQrMessage } from "@/lib/integrations/wa-qr";
 import { canUpdateLead, isManagerRole } from "@/lib/rbac";
 
 const MAX_SEND_BYTES = 25 * 1024 * 1024;
@@ -84,7 +84,8 @@ export async function GET(
       assignedToId: access.assignedTo?.id ?? null,
       assignedToName: access.assignedTo?.fullName ?? null,
     },
-    connectionStatus: getWaQrState(authz.user.tenantId!).status,
+    connectionStatus: (await getWaEffectiveState(authz.user.tenantId!)).status,
+    isDemo: Boolean((await getWaEffectiveState(authz.user.tenantId!)).isDemo),
     assets,
     messages: messages.map((m) => ({
       id: m.id,
@@ -182,15 +183,22 @@ export async function POST(
     mediaUrl = stored.url;
   }
 
-  const sendResult = await sendWaQrMessage({
-    tenantId: authz.user.tenantId,
-    toPhone: access.contact.phone,
-    body: bodyText,
-    file: uploadedFile ?? undefined,
-  });
+  const effectiveState = await getWaEffectiveState(authz.user.tenantId);
+  const demoActive = Boolean(effectiveState.isDemo && effectiveState.status === "connected");
+
+  const sendResult = demoActive
+    ? { ok: true as const, externalId: `wademo:${Date.now()}-${Math.random().toString(36).slice(2, 6)}` }
+    : await sendWaQrMessage({
+        tenantId: authz.user.tenantId,
+        toPhone: access.contact.phone,
+        body: bodyText,
+        file: uploadedFile ?? undefined,
+      });
 
   const savedStatus = sendResult.ok
-    ? "SENT"
+    ? demoActive
+      ? "DELIVERED"
+      : "SENT"
     : sendResult.error === "wa_qr_not_connected"
       ? "QUEUED"
       : "FAILED";

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { forbidden, requireApiUser } from "@/lib/api-auth";
 import { prisma } from "@/lib/db";
-import { getWaQrState } from "@/lib/integrations/wa-qr";
+import { getWaEffectiveState } from "@/lib/integrations/wa-qr";
 import { canViewUnmaskedPhone, isManagerRole, maskPhone } from "@/lib/rbac";
 
 /**
@@ -108,10 +108,11 @@ export async function GET(request: Request) {
       return b.unreadCount - a.unreadCount;
     });
 
-  const wa = getWaQrState(authz.user.tenantId);
+  const wa = await getWaEffectiveState(authz.user.tenantId);
 
   return NextResponse.json({
     connectionStatus: wa.status,
+    isDemo: Boolean(wa.isDemo),
     conversations: rows,
   });
 }

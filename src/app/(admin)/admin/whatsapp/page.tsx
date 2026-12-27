@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/session-user";
 import { isManagerRole } from "@/lib/rbac";
-import { getWaQrState } from "@/lib/integrations/wa-qr";
+import { getWaEffectiveState } from "@/lib/integrations/wa-qr";
 import { WhatsAppQrClient } from "./whatsapp-qr-client";
 
 export default async function AdminWhatsAppPage() {
@@ -10,7 +10,7 @@ export default async function AdminWhatsAppPage() {
     redirect("/admin");
   }
 
-  const initial = getWaQrState(user.tenantId);
+  const initial = await getWaEffectiveState(user.tenantId);
 
   return <WhatsAppQrClient initial={initial} />;
 }

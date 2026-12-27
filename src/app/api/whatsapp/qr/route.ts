@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { badRequest, forbidden, requireApiUser } from "@/lib/api-auth";
 import { isManagerRole } from "@/lib/rbac";
-import { connectWaQr, disconnectWaQr, getWaQrState } from "@/lib/integrations/wa-qr";
+import {
+  connectWaQr,
+  disconnectWaQr,
+  getWaEffectiveState,
+} from "@/lib/integrations/wa-qr";
 
 const actionSchema = z.object({
   action: z.enum(["connect", "disconnect", "logout"]),
@@ -14,13 +18,14 @@ export async function GET(request: Request) {
   if (!authz.ok) return authz.response;
   if (!authz.user.tenantId) return forbidden();
 
-  const state = getWaQrState(authz.user.tenantId);
+  const state = await getWaEffectiveState(authz.user.tenantId);
   const manager = isManagerRole(authz.user.role);
 
   return NextResponse.json({
     status: state.status,
     connectedAt: state.connectedAt,
     displayName: state.displayName,
+    isDemo: Boolean(state.isDemo),
     phoneNumber: manager ? state.phoneNumber : null,
     qrDataUrl: manager ? state.qrDataUrl : null,
     lastError: manager ? state.lastError : null,

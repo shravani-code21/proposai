@@ -21,6 +21,7 @@ export type WaQrSnapshot = {
   displayName: string | null;
   lastError: string | null;
   connectedAt: string | null;
+  isDemo?: boolean;
 };
 
 type TenantSession = {
@@ -387,9 +388,71 @@ async function handleIncomingMessage(
   }
 }
 
+/** Read persistent Demo WhatsApp connection stored in IntegrationAccount (works on Vercel serverless). */
+export async function getWaEffectiveState(tenantId: string): Promise<WaQrSnapshot> {
+  if (!isServerlessRuntime()) {
+    const live = getWaQrState(tenantId);
+    if (live.status !== "disconnected") return { ...live, isDemo: false };
+  }
+
+  const acct = await prisma.integrationAccount.findUnique({
+    where: { tenantId_provider: { tenantId, provider: "WHATSAPP" } },
+    select: { status: true, configJson: true, lastSyncAt: true },
+  });
+
+  if (acct?.status === "DEMO_CONNECTED") {
+    let parsed: { phoneNumber?: string; displayName?: string; connectedAt?: string } = {};
+    try {
+      if (acct.configJson) parsed = JSON.parse(acct.configJson) as typeof parsed;
+    } catch {
+      /* ignore */
+    }
+    return {
+      status: "connected",
+      qrDataUrl: null,
+      phoneNumber: parsed.phoneNumber || "919820000000",
+      displayName: parsed.displayName || "PropOS Demo WhatsApp",
+      lastError: null,
+      connectedAt: parsed.connectedAt || acct.lastSyncAt?.toISOString() || new Date().toISOString(),
+      isDemo: true,
+    };
+  }
+
+  if (isServerlessRuntime()) {
+    return {
+      status: "disconnected",
+      qrDataUrl: null,
+      phoneNumber: null,
+      displayName: null,
+      lastError: null,
+      connectedAt: null,
+      isDemo: true,
+    };
+  }
+
+  return { ...getWaQrState(tenantId), isDemo: false };
+}
+
+export async function generateDemoQrDataUrl(tenantId: string): Promise<string> {
+  const qrcodeMod = await import("qrcode");
+  return qrcodeMod.default.toDataURL(
+    `propos-ai://demo-whatsapp-link?tenant=${encodeURIComponent(tenantId)}&ts=${Date.now()}`,
+    { width: 280, margin: 2 },
+  );
+}
+
 export async function connectWaQr(tenantId: string): Promise<WaQrSnapshot> {
   if (isServerlessRuntime()) {
-    return getWaQrState(tenantId);
+    const qrDataUrl = await generateDemoQrDataUrl(tenantId);
+    return {
+      status: "qr",
+      qrDataUrl,
+      phoneNumber: null,
+      displayName: null,
+      lastError: null,
+      connectedAt: null,
+      isDemo: true,
+    };
   }
   const session = getOrCreateSession(tenantId);
   if (session.starting || session.status === "connected" || session.status === "qr") {

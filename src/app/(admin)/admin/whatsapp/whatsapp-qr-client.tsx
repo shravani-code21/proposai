@@ -41,6 +41,8 @@ export function WhatsAppQrClient({ initial }: { initial: WaQrSnapshot }) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    // Pause polling while displaying a static demo QR so it isn't cleared.
+    if (state.status === "qr" && state.isDemo) return;
     const intervalMs =
       state.status === "qr" || state.status === "connecting" ? 2500 : 8000;
     const timer = setInterval(async () => {
@@ -54,7 +56,31 @@ export function WhatsAppQrClient({ initial }: { initial: WaQrSnapshot }) {
       }
     }, intervalMs);
     return () => clearInterval(timer);
-  }, [state.status]);
+  }, [state.status, state.isDemo]);
+
+  async function runDemoAction(action: "connect" | "disconnect") {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/whatsapp/demo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      const data = (await res.json().catch(() => null)) as
+        | (WaQrSnapshot & { error?: string })
+        | null;
+      if (!res.ok) {
+        setError(data?.error || "Could not update demo WhatsApp connection");
+        return;
+      }
+      if (data) setState(data);
+    } catch {
+      setError("Network error while contacting server");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function runAction(action: "connect" | "disconnect" | "logout") {
     setBusy(true);
@@ -112,7 +138,13 @@ export function WhatsAppQrClient({ initial }: { initial: WaQrSnapshot }) {
                 </p>
               </div>
             </div>
-            <Badge tone={statusTone(state.status)}>{statusLabel(state.status)}</Badge>
+            <Badge tone={statusTone(state.status)}>
+              {state.isDemo && state.status === "connected"
+                ? "Connected (Demo)"
+                : state.isDemo && state.status === "qr"
+                  ? "Demo QR ready"
+                  : statusLabel(state.status)}
+            </Badge>
           </div>
 
           <div className="mt-6 flex flex-col items-center justify-center text-center">
@@ -146,10 +178,14 @@ export function WhatsAppQrClient({ initial }: { initial: WaQrSnapshot }) {
                 </div>
                 <div className="space-y-1 text-sm text-ink-soft">
                   <p className="font-medium text-ink">
-                    Open WhatsApp on your phone → Linked devices → Link a device
+                    {state.isDemo
+                      ? "Demo QR generated — click Simulate phone scan below"
+                      : "Open WhatsApp on your phone → Linked devices → Link a device"}
                   </p>
                   <p className="text-xs text-muted">
-                    Point your camera at this QR code. It refreshes automatically.
+                    {state.isDemo
+                      ? "Runs inside Vercel with persistent Postgres storage so you can demo multi-caller inbox & PDF sharing live."
+                      : "Point your camera at this QR code. It refreshes automatically."}
                   </p>
                 </div>
               </div>
@@ -181,29 +217,43 @@ export function WhatsAppQrClient({ initial }: { initial: WaQrSnapshot }) {
             {error ? <p className="mt-3 text-xs text-danger">{error}</p> : null}
 
             <div className="mt-6 flex flex-wrap justify-center gap-2.5">
-              {state.status !== "connected" ? (
+              {state.status === "qr" && state.isDemo ? (
                 <Button
                   type="button"
                   variant="accent"
-                  disabled={busy || Boolean(state.lastError?.includes("Vercel serverless"))}
+                  disabled={busy}
+                  onClick={() => runDemoAction("connect")}
+                >
+                  <CheckCircle2 className="mr-1.5 h-4 w-4" />
+                  Simulate phone scan (Connect Demo)
+                </Button>
+              ) : null}
+
+              {state.status !== "connected" ? (
+                <Button
+                  type="button"
+                  variant={state.status === "qr" && state.isDemo ? "outline" : "accent"}
+                  disabled={busy}
                   onClick={() => runAction("connect")}
                 >
                   <RefreshCw className={cn("mr-1.5 h-4 w-4", busy && "animate-spin")} />
-                  {state.status === "qr" ? "Refresh status" : "Generate QR code"}
+                  {state.status === "qr" ? "Refresh QR" : "Generate QR code"}
                 </Button>
               ) : (
                 <Button
                   type="button"
                   variant="outline"
                   disabled={busy}
-                  onClick={() => runAction("disconnect")}
+                  onClick={() =>
+                    state.isDemo ? runDemoAction("disconnect") : runAction("disconnect")
+                  }
                 >
                   <Unplug className="mr-1.5 h-4 w-4" />
-                  Pause session
+                  {state.isDemo ? "Disconnect Demo" : "Pause session"}
                 </Button>
               )}
 
-              {state.status !== "disconnected" || state.phoneNumber ? (
+              {!state.isDemo && (state.status !== "disconnected" || state.phoneNumber) ? (
                 <Button
                   type="button"
                   variant="outline"

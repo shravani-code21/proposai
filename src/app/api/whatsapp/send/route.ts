@@ -11,7 +11,7 @@ import {
 } from "@/lib/integrations/whatsapp";
 import { getAssetObject } from "@/lib/integrations/storage";
 import { putWaMedia } from "@/lib/integrations/wa-media";
-import { getWaQrState, sendWaQrMessage } from "@/lib/integrations/wa-qr";
+import { getWaEffectiveState, sendWaQrMessage } from "@/lib/integrations/wa-qr";
 import { upsertIntegrationStatus } from "@/lib/integrations/catalog";
 import { webhookPublicBase, whatsappConfigured } from "@/lib/integrations/env";
 import { audit, findLeadForUser } from "@/lib/workflow";
@@ -191,21 +191,24 @@ export async function POST(request: Request) {
     ? `https://wa.me/${waPhone}?text=${encodeURIComponent(messageText)}`
     : undefined;
 
-  // Prefer the single tenant QR-linked WhatsApp session so PDFs, brochures, and
-  // messages all leave from the same number and appear inside `/whatsapp`.
-  const qrState = getWaQrState(authz.user.tenantId);
+  // Prefer the single tenant QR-linked (or Demo) WhatsApp session so PDFs,
+  // brochures, and messages all leave from the same number and appear inside `/whatsapp`.
+  const qrState = await getWaEffectiveState(authz.user.tenantId);
   if (qrState.status === "connected") {
+    const isDemo = Boolean(qrState.isDemo);
     let qrOk = true;
     let qrError: string | null = null;
     let lastExternalId: string | null = null;
 
     if (parsed.data.mode === "project_share") {
       if (summaryText) {
-        const txtRes = await sendWaQrMessage({
-          tenantId: authz.user.tenantId,
-          toPhone: targetPhone,
-          body: summaryText,
-        });
+        const txtRes = isDemo
+          ? { ok: true as const, externalId: `wademo:${Date.now()}-${Math.random().toString(36).slice(2, 6)}` }
+          : await sendWaQrMessage({
+              tenantId: authz.user.tenantId,
+              toPhone: targetPhone,
+              body: summaryText,
+            });
         if (!txtRes.ok) {
           qrOk = false;
           qrError = txtRes.error;
@@ -221,7 +224,7 @@ export async function POST(request: Request) {
                 body: summaryText,
                 senderUserId: authz.user.id,
                 externalId: txtRes.externalId,
-                status: "SENT",
+                status: isDemo ? "DELIVERED" : "SENT",
                 readByAgentAt: new Date(),
               },
             });
@@ -252,12 +255,14 @@ export async function POST(request: Request) {
                 ? ("AUDIO" as const)
                 : ("DOCUMENT" as const);
 
-          const docRes = await sendWaQrMessage({
-            tenantId: authz.user.tenantId,
-            toPhone: targetPhone,
-            body: asset.name,
-            file: { bytes, mimeType: mime, fileName: asset.name, kind },
-          });
+          const docRes = isDemo
+            ? { ok: true as const, externalId: `wademo:${Date.now()}-${Math.random().toString(36).slice(2, 6)}` }
+            : await sendWaQrMessage({
+                tenantId: authz.user.tenantId,
+                toPhone: targetPhone,
+                body: asset.name,
+                file: { bytes, mimeType: mime, fileName: asset.name, kind },
+              });
           if (!docRes.ok) {
             qrOk = false;
             qrError = docRes.error;
@@ -283,7 +288,7 @@ export async function POST(request: Request) {
                 mimeType: stored.mimeType,
                 senderUserId: authz.user.id,
                 externalId: docRes.externalId,
-                status: "SENT",
+                status: isDemo ? "DELIVERED" : "SENT",
                 readByAgentAt: new Date(),
               },
             });
@@ -300,11 +305,13 @@ export async function POST(request: Request) {
         });
       }
     } else {
-      const txtRes = await sendWaQrMessage({
-        tenantId: authz.user.tenantId,
-        toPhone: targetPhone,
-        body: messageText,
-      });
+      const txtRes = isDemo
+        ? { ok: true as const, externalId: `wademo:${Date.now()}-${Math.random().toString(36).slice(2, 6)}` }
+        : await sendWaQrMessage({
+            tenantId: authz.user.tenantId,
+            toPhone: targetPhone,
+            body: messageText,
+          });
       if (!txtRes.ok) {
         qrOk = false;
         qrError = txtRes.error;
@@ -320,7 +327,7 @@ export async function POST(request: Request) {
               body: messageText,
               senderUserId: authz.user.id,
               externalId: txtRes.externalId,
-              status: "SENT",
+              status: isDemo ? "DELIVERED" : "SENT",
               readByAgentAt: new Date(),
             },
           });
@@ -328,13 +335,15 @@ export async function POST(request: Request) {
       }
     }
 
-    await upsertIntegrationStatus({
-      tenantId: authz.user.tenantId,
-      provider: "WHATSAPP",
-      status: qrOk ? "CONNECTED" : "ERROR",
-      lastError: qrOk ? null : qrError,
-      touched: qrOk,
-    });
+    if (!isDemo) {
+      await upsertIntegrationStatus({
+        tenantId: authz.user.tenantId,
+        provider: "WHATSAPP",
+        status: qrOk ? "CONNECTED" : "ERROR",
+        lastError: qrOk ? null : qrError,
+        touched: qrOk,
+      });
+    }
 
     if (!qrOk) {
       return NextResponse.json(
@@ -343,7 +352,7 @@ export async function POST(request: Request) {
       );
     }
 
-    await audit(authz.user, "whatsapp", parsed.data.projectLeadId ?? waPhone, "SEND_QR", {
+    await audit(authz.user, "whatsapp", parsed.data.projectLeadId ?? waPhone, isDemo ? "SEND_DEMO" : "SEND_QR", {
       projectId: parsed.data.projectId ?? null,
       assetCount: sharedAssets.length,
     });
@@ -351,6 +360,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       ok: true,
       mode: "qr",
+      isDemo,
       messageId: lastExternalId,
       messageText,
     });

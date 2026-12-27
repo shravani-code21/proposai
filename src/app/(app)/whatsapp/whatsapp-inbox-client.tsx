@@ -106,6 +106,8 @@ export function WhatsAppInboxClient({
 }) {
   const [conversations, setConversations] = useState<ConversationItem[]>([]);
   const [connectionStatus, setConnectionStatus] = useState<string>("disconnected");
+  const [isDemo, setIsDemo] = useState(false);
+  const [simulating, setSimulating] = useState(false);
   const [filter, setFilter] = useState<"all" | "unread" | "unassigned">("all");
   const [callerId, setCallerId] = useState<string>("");
   const [search, setSearch] = useState("");
@@ -140,9 +142,11 @@ export function WhatsAppInboxClient({
       if (!res.ok) return;
       const data = (await res.json()) as {
         connectionStatus: string;
+        isDemo?: boolean;
         conversations: ConversationItem[];
       };
       setConnectionStatus(data.connectionStatus);
+      setIsDemo(Boolean(data.isDemo));
       setConversations(data.conversations);
     } finally {
       setLoadingList(false);
@@ -299,6 +303,52 @@ export function WhatsAppInboxClient({
     }
   }
 
+  async function simulateNewChat() {
+    if (!isManager) return;
+    setSimulating(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/whatsapp/demo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "incoming_new" }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        leadId?: string;
+        error?: string;
+      } | null;
+      if (!res.ok) {
+        setError(data?.error || "Could not simulate chat");
+        return;
+      }
+      setFilter("unassigned");
+      await loadConversations();
+      if (data?.leadId) selectConversation(data.leadId);
+    } finally {
+      setSimulating(false);
+    }
+  }
+
+  async function simulateReply() {
+    if (!activeLeadId || !isManager) return;
+    setSimulating(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/whatsapp/demo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "incoming_reply", leadId: activeLeadId }),
+      });
+      if (!res.ok) {
+        setError("Could not simulate reply");
+        return;
+      }
+      await Promise.all([loadThread(activeLeadId, false), loadConversations()]);
+    } finally {
+      setSimulating(false);
+    }
+  }
+
   const totalUnread = conversations.reduce((n, c) => n + c.unreadCount, 0);
 
   return (
@@ -324,10 +374,24 @@ export function WhatsAppInboxClient({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Badge tone={connectionStatus === "connected" ? "success" : "warning"}>
-            {connectionStatus === "connected" ? "QR Linked" : "QR Offline"}
+            {connectionStatus === "connected"
+              ? isDemo
+                ? "Demo Linked"
+                : "QR Linked"
+              : "QR Offline"}
           </Badge>
+          {isManager ? (
+            <button
+              type="button"
+              disabled={simulating}
+              onClick={() => void simulateNewChat()}
+              className="rounded-lg border border-border bg-bg px-2.5 py-1 text-xs font-medium text-ink transition-colors hover:border-accent hover:text-accent disabled:opacity-50"
+            >
+              + Demo chat
+            </button>
+          ) : null}
           {isManager ? (
             <Link
               href="/admin/whatsapp"
@@ -532,6 +596,16 @@ export function WhatsAppInboxClient({
                         ))}
                       </Select>
                     </div>
+                  ) : null}
+                  {isManager && activeLeadId ? (
+                    <button
+                      type="button"
+                      disabled={simulating}
+                      onClick={() => void simulateReply()}
+                      className="rounded-lg border border-border bg-bg px-2 py-1.5 text-[11px] font-medium text-ink hover:border-accent hover:text-accent disabled:opacity-50"
+                    >
+                      + Reply
+                    </button>
                   ) : null}
                   {activeLeadId ? (
                     <Link
