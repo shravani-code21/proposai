@@ -24,15 +24,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (params.user || !token.id) return token;
       const checkedAt = typeof token.checkedAt === "number" ? token.checkedAt : 0;
       if (Date.now() - checkedAt < RECHECK_MS) return token;
-      const fresh = await prisma.user.findUnique({
-        where: { id: token.id as string },
-        select: { isActive: true, role: true, fullName: true, tenantId: true },
-      });
-      if (!fresh?.isActive || !isRole(fresh.role)) return null;
-      token.role = fresh.role;
-      token.fullName = fresh.fullName;
-      token.tenantId = fresh.tenantId;
-      token.checkedAt = Date.now();
+      try {
+        const fresh = await prisma.user.findUnique({
+          where: { id: token.id as string },
+          select: { isActive: true, role: true, fullName: true, tenantId: true },
+        });
+        if (!fresh?.isActive || !isRole(fresh.role)) return null;
+        token.role = fresh.role;
+        token.fullName = fresh.fullName;
+        token.tenantId = fresh.tenantId;
+        token.checkedAt = Date.now();
+      } catch (err) {
+        // Keep the existing signed JWT on transient DB/TLS blips instead of logging out.
+        console.warn("[PropOS auth] jwt recheck skipped:", err instanceof Error ? err.message : err);
+      }
       return token;
     },
   },
@@ -54,14 +59,32 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         });
         if (!limited.ok) return null;
 
-        const user = await prisma.user.findUnique({
-          where: { email: email.toLowerCase() },
-        });
+        const normalizedEmail = email.trim().toLowerCase();
+        let user;
+        try {
+          user = await prisma.user.findUnique({
+            where: { email: normalizedEmail },
+          });
+        } catch (err) {
+          console.warn(
+            "[PropOS auth] transient DB error on login, retrying once:",
+            err instanceof Error ? err.message : err,
+          );
+          user = await prisma.user.findUnique({
+            where: { email: normalizedEmail },
+          });
+        }
 
-        if (!user?.isActive) return null;
+        if (!user?.isActive) {
+          console.warn(`[PropOS auth] login failed (missing/inactive): ${normalizedEmail}`);
+          return null;
+        }
 
         const valid = await bcrypt.compare(password, user.passwordHash);
-        if (!valid) return null;
+        if (!valid) {
+          console.warn(`[PropOS auth] login failed (bad password): ${normalizedEmail}`);
+          return null;
+        }
         if (!isRole(user.role)) return null;
 
         return {

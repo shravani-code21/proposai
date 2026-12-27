@@ -13,6 +13,10 @@ function createPrismaClient(): PrismaClient {
     globalForPrisma.pgPool ??
     new Pool({
       connectionString: process.env.DATABASE_URL_POOLED ?? process.env.DATABASE_URL,
+      max: 5,
+      idleTimeoutMillis: 15_000,
+      connectionTimeoutMillis: 10_000,
+      keepAlive: true,
     });
 
   if (process.env.VERCEL) {
