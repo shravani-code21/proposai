@@ -2,12 +2,16 @@ import "dotenv/config";
 import bcrypt from "bcryptjs";
 import { prisma } from "../src/lib/db";
 
-const DEMO_CALLERS = [
-  { email: "tanisha@propos.ai", fullName: "Tanisha Kulkarni", phone: "+919822100001" },
-  { email: "shreya@propos.ai", fullName: "Shreya Deshmukh", phone: "+919822100002" },
-  { email: "rohit@propos.ai", fullName: "Rohit Verma", phone: "+919822100003" },
-  { email: "siddhesh@propos.ai", fullName: "Siddhesh Sawant", phone: "+919822100004" },
-  { email: "shalini@propos.ai", fullName: "Shalini Rao", phone: "+919822100005" },
+const CORE_ACCOUNTS = [
+  { email: "superadmin@propos.ai", fullName: "Admin", phone: "+919876543200", role: "SUPER_ADMIN" },
+  { email: "director@propos.ai", fullName: "Director", phone: "+919876543210", role: "DIRECTOR" },
+  { email: "head@propos.ai", fullName: "Project Head", phone: "+919876543211", role: "PROJECT_HEAD" },
+  { email: "manager@propos.ai", fullName: "Sales Manager", phone: "+919876543212", role: "SALES_MANAGER" },
+  { email: "tanisha@propos.ai", fullName: "Tanisha Kulkarni", phone: "+919822100001", role: "TELECALLER" },
+  { email: "shreya@propos.ai", fullName: "Shreya Deshmukh", phone: "+919822100002", role: "TELECALLER" },
+  { email: "rohit@propos.ai", fullName: "Rohit Verma", phone: "+919822100003", role: "TELECALLER" },
+  { email: "siddhesh@propos.ai", fullName: "Siddhesh Sawant", phone: "+919822100004", role: "TELECALLER" },
+  { email: "shalini@propos.ai", fullName: "Shalini Rao", phone: "+919822100005", role: "TELECALLER" },
 ] as const;
 
 async function main() {
@@ -16,30 +20,29 @@ async function main() {
     return;
   }
 
-  const tenant = await prisma.tenant.findFirst({ orderBy: { createdAt: "asc" } });
+  let tenant = await prisma.tenant.findFirst({ orderBy: { createdAt: "asc" } });
   if (!tenant) {
-    console.log("[seed-demo-callers] No tenant found — skipping.");
-    return;
+    tenant = await prisma.tenant.create({
+      data: { name: "Auric Homes", slug: "auric-homes" },
+    });
   }
 
-  const passwordHash = await bcrypt.hash("password123", 10);
+  const passwordHash = await bcrypt.hash("password123", 12);
   let created = 0;
   let updated = 0;
 
-  for (const caller of DEMO_CALLERS) {
+  for (const acct of CORE_ACCOUNTS) {
     const existing = await prisma.user.findUnique({
-      where: { email: caller.email },
+      where: { email: acct.email },
       select: { id: true },
     });
 
     if (existing) {
       await prisma.user.update({
-        where: { email: caller.email },
+        where: { email: acct.email },
         data: {
           tenantId: tenant.id,
-          fullName: caller.fullName,
-          phone: caller.phone,
-          role: "TELECALLER",
+          role: acct.role,
           isActive: true,
         },
       });
@@ -48,11 +51,13 @@ async function main() {
       await prisma.user.create({
         data: {
           tenantId: tenant.id,
-          email: caller.email,
-          fullName: caller.fullName,
-          phone: caller.phone,
-          role: "TELECALLER",
+          email: acct.email,
+          fullName: acct.fullName,
+          phone: acct.phone,
+          role: acct.role,
           passwordHash,
+          passwordChangedAt: null,
+          profileEditedAt: null,
           isActive: true,
         },
       });

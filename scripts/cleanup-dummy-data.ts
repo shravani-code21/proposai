@@ -3,9 +3,6 @@ import bcrypt from "bcryptjs";
 import { prisma } from "../src/lib/db";
 
 const EXTRA_DUMMY_EMAILS = [
-  "director@propos.ai",
-  "head@propos.ai",
-  "manager@propos.ai",
   "caller@propos.ai",
   "field@propos.ai",
   "cp@propos.ai",
