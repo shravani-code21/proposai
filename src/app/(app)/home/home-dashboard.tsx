@@ -146,17 +146,17 @@ export function HomeDashboardCharts({
         caption="New leads, calls, visits, and closures over 14 days"
         data={activity}
         lines={[
-          { key: "leads", label: "New leads", color: "#1d4ed8" },
-          { key: "calls", label: "Calls", color: "#0f766e" },
-          { key: "visits", label: "Visits", color: "#c2410c" },
-          { key: "closures", label: "Closures", color: "#7c3aed" },
+          { key: "leads", label: "New leads", color: "#111110" },
+          { key: "calls", label: "Calls", color: "#1d4ed8" },
+          { key: "visits", label: "Visits", color: "#0f766e" },
+          { key: "closures", label: "Closures", color: "#b45309" },
         ]}
       />
       <OpsBarChart
         title="Pipeline by stage"
         caption="How far each lead has moved"
         data={stages.map((s) => ({ name: s.name, leads: s.value }))}
-        bars={[{ key: "leads", label: "Leads", color: "#1d4ed8" }]}
+        bars={[{ key: "leads", label: "Leads", color: "#111110" }]}
       />
       <OpsPieChart title="Closure mix" caption="Token pending, booked, cancelled" data={bookings} />
       <OpsBarChart

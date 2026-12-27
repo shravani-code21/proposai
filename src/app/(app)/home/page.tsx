@@ -395,7 +395,7 @@ export default async function SalesDashboardPage() {
                     </div>
                     <Link
                       href={`/call-sheets/${sheet.id}`}
-                      className="inline-flex h-10 w-full shrink-0 items-center justify-center rounded-[10px] bg-accent px-4 text-sm font-semibold text-white shadow-[0_2px_6px_rgba(37,99,235,0.25)] hover:bg-accent-hover sm:h-9 sm:w-auto sm:text-xs"
+                      className="inline-flex h-10 w-full shrink-0 items-center justify-center rounded-lg bg-ink px-4 text-[13px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_1px_2px_rgba(17,17,16,0.16)] transition-colors hover:bg-ink-soft sm:h-8.5 sm:w-auto sm:text-xs"
                     >
                       Start calling →
                     </Link>
@@ -424,15 +424,17 @@ export default async function SalesDashboardPage() {
                 <Link
                   key={s.href}
                   href={s.href}
-                  className={`flex items-center justify-between gap-4 px-4 py-3.5 transition-colors hover:bg-bg/80 ${
+                  className={`group flex items-center justify-between gap-4 px-4 py-3.5 transition-colors hover:bg-[#fafaf8] ${
                     i > 0 ? "border-t border-border" : ""
                   }`}
                 >
                   <div className="min-w-0">
-                    <p className="text-[15px] font-medium text-ink">{s.title}</p>
-                    <p className="mt-0.5 text-[13px] text-muted">{s.blurb}</p>
+                    <p className="text-[14px] font-medium text-ink">{s.title}</p>
+                    <p className="mt-0.5 text-[12.5px] text-muted">{s.blurb}</p>
                   </div>
-                  <span className="text-[13px] text-accent">Open</span>
+                  <span className="shrink-0 font-mono text-[11.5px] font-medium text-muted-2 transition-colors group-hover:text-ink">
+                    Open →
+                  </span>
                 </Link>
               ))}
             </ListPanel>
@@ -466,7 +468,7 @@ export default async function SalesDashboardPage() {
                     <span className="text-muted">{lead.project.name}</span>
                     <StatusBadge status={lead.stage} kind="lead" />
                     {lead.callStatus ? <StatusBadge status={lead.callStatus} /> : null}
-                    <span className="ml-auto text-[12px] tabular-nums text-muted">
+                    <span className="ml-auto font-mono text-[11.5px] tabular-nums text-muted-2">
                       {formatDate(lead.updatedAt)}
                     </span>
                   </Link>

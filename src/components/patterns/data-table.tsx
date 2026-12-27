@@ -84,12 +84,12 @@ export function DataTable<T extends { id: string }>({
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-border">
+              <tr className="border-b border-border bg-[#fafaf8]">
                 {columns.map((col) => (
                   <th
                     key={col.key}
                     className={cn(
-                      "px-4 py-3 text-[12px] font-medium text-muted",
+                      "px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-2",
                       col.className,
                     )}
                   >
