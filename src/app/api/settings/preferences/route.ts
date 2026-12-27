@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { badRequest, requireApiUser } from "@/lib/api-auth";
+import { extractAvatarFromPrefs, mergeAvatarIntoPrefs } from "@/lib/avatar";
 import { prisma } from "@/lib/db";
 import { parseUserPrefs, type UserPreferences } from "@/lib/user-prefs";
 import { audit } from "@/lib/workflow";
@@ -65,9 +66,16 @@ export async function PUT(request: Request) {
     }
   }
 
+  const existing = await prisma.user.findUnique({
+    where: { id: authz.user.id },
+    select: { preferences: true },
+  });
+  const preservedAvatar = extractAvatarFromPrefs(existing?.preferences);
+  const serialized = mergeAvatarIntoPrefs(JSON.stringify(nextPrefs), preservedAvatar);
+
   await prisma.user.update({
     where: { id: authz.user.id },
-    data: { preferences: JSON.stringify(nextPrefs) },
+    data: { preferences: serialized },
   });
 
   await audit(authz.user, "user", authz.user.id, "UPDATE_PREFERENCES", nextPrefs);

@@ -1,9 +1,11 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Download, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
+import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { cn } from "@/lib/utils";
 
 export type FilterOption = {
@@ -18,6 +20,7 @@ export function DataToolbar({
   search,
   onSearchChange,
   searchPlaceholder = "Search…",
+  debounceMs = 200,
   filters = [],
   onExport,
   canExport = true,
@@ -27,20 +30,35 @@ export function DataToolbar({
   search: string;
   onSearchChange: (value: string) => void;
   searchPlaceholder?: string;
+  debounceMs?: number;
   filters?: FilterOption[];
   onExport?: () => void;
   canExport?: boolean;
   extra?: React.ReactNode;
   className?: string;
 }) {
+  const [draft, setDraft] = useState(search);
+  const debounced = useDebouncedValue(draft, debounceMs);
+
+  // Sync external clears/resets into the local input
+  useEffect(() => {
+    setDraft(search);
+  }, [search]);
+
+  useEffect(() => {
+    if (debounced !== search) {
+      onSearchChange(debounced);
+    }
+  }, [debounced, search, onSearchChange]);
+
   return (
     <div className={cn("mb-4 space-y-3", className)}>
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
         <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-2" />
           <Input
-            value={search}
-            onChange={(e) => onSearchChange(e.target.value)}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
             placeholder={searchPlaceholder}
             className="h-11 pl-10 sm:h-10"
           />

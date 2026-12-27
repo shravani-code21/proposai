@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/patterns/page-header";
+import { extractAvatarFromPrefs } from "@/lib/avatar";
 import { requireSession } from "@/lib/session-user";
 import { prisma } from "@/lib/db";
 import { canManageUsers, ROLES } from "@/lib/rbac";
@@ -17,8 +18,15 @@ export default async function AdminUsersPage() {
       role: true,
       phone: true,
       isActive: true,
+      passwordChangedAt: true,
+      profileEditedAt: true,
+      preferences: true,
     },
   });
+  const rows = users.map(({ preferences, ...u }) => ({
+    ...u,
+    avatarUrl: extractAvatarFromPrefs(preferences),
+  }));
   const canManage = canManageUsers(user.role);
   const assignableRoles = ROLES.filter((r) => r !== "SUPER_ADMIN" || user.role === "SUPER_ADMIN");
 
@@ -38,7 +46,7 @@ export default async function AdminUsersPage() {
         </div>
       ) : null}
       <UsersTable
-        rows={users}
+        rows={rows}
         viewerRole={user.role}
         viewerId={user.id}
         assignableRoles={assignableRoles}

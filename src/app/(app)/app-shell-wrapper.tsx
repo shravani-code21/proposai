@@ -21,13 +21,15 @@ export function AppShellWrapper({
   headerExtra,
   activeProject,
   projects = [],
+  onboarding,
 }: {
   children: React.ReactNode;
-  user: { fullName: string; email: string; role: Role };
+  user: { fullName: string; email: string; role: Role; avatarUrl?: string | null };
   searchItems: CommandSearchItem[];
   headerExtra?: React.ReactNode;
   activeProject?: { id: string; name: string } | null;
   projects?: ProjectOption[];
+  onboarding?: { needsPasswordChange: boolean; profileIncomplete: boolean };
 }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const openSearch = useCallback(() => setSearchOpen(true), []);
@@ -45,6 +47,7 @@ export function AppShellWrapper({
         headerExtra={isCaller ? undefined : headerExtra}
         activeProject={isCaller ? undefined : activeProject}
         projects={isCaller ? [] : projects}
+        onboarding={onboarding}
       >
         {children}
       </AppShell>

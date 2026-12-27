@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Select } from "@/components/ui/select";
 import { sendJson } from "@/lib/client-api";
 import { ROLE_LABELS, type Role } from "@/lib/rbac";
@@ -19,6 +20,7 @@ export function UserRoleSelect({
   disabled: boolean;
 }) {
   const router = useRouter();
+  const confirm = useConfirm();
   const [value, setValue] = useState(role);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,7 +35,13 @@ export function UserRoleSelect({
         className="h-8 w-auto min-w-[9rem] text-xs"
         onChange={async (e) => {
           const next = e.target.value;
-          if (!window.confirm(`Change role to ${ROLE_LABELS[next as Role]}? They'll be notified.`)) return;
+          const ok = await confirm({
+            title: `Change role to ${ROLE_LABELS[next as Role]}?`,
+            description: "The user will be notified immediately and access updates within two minutes.",
+            confirmLabel: "Change role",
+            variant: "warning",
+          });
+          if (!ok) return;
           setBusy(true);
           setError(null);
           const res = await sendJson(`/api/admin/users/${userId}`, "PATCH", { role: next });
@@ -64,6 +72,7 @@ export function UserAccessActions({
   isSelf: boolean;
 }) {
   const router = useRouter();
+  const confirm = useConfirm();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
@@ -94,12 +103,16 @@ export function UserAccessActions({
           size="sm"
           variant={isActive ? "outline" : "accent"}
           disabled={busy}
-          onClick={() => {
-            if (
-              isActive &&
-              !window.confirm("Deactivate this user? They'll be signed out and their open leads unassigned.")
-            ) {
-              return;
+          onClick={async () => {
+            if (isActive) {
+              const ok = await confirm({
+                title: "Deactivate this user?",
+                description:
+                  "They will be signed out and any open leads assigned to them will be returned to the unassigned pool.",
+                confirmLabel: "Deactivate",
+                variant: "danger",
+              });
+              if (!ok) return;
             }
             void patch({ isActive: !isActive });
           }}

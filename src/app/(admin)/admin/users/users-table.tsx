@@ -3,7 +3,9 @@
 import { useMemo, useState } from "react";
 import { DataTable, type Column } from "@/components/patterns/data-table";
 import { DataToolbar } from "@/components/patterns/data-toolbar";
+import { PaginationBar } from "@/components/patterns/pagination-bar";
 import { StatusBadge } from "@/components/patterns/status-badge";
+import { UserAvatar } from "@/components/ui/avatar";
 import { canExport, canManageUsers } from "@/lib/rbac";
 import { UserAccessActions, UserRoleSelect } from "./user-row-actions";
 import { downloadCsv, toCsv } from "@/lib/export";
@@ -16,6 +18,9 @@ export type UserRow = {
   role: string;
   phone: string | null;
   isActive: boolean;
+  passwordChangedAt?: Date | string | null;
+  profileEditedAt?: Date | string | null;
+  avatarUrl?: string | null;
 };
 
 export function UsersTable({
@@ -32,6 +37,8 @@ export function UsersTable({
   const canManage = canManageUsers(viewerRole);
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 20;
 
   const roles = useMemo(
     () => Array.from(new Set(rows.map((r) => r.role))).sort(),
@@ -52,7 +59,16 @@ export function UsersTable({
   }, [rows, search, roleFilter]);
 
   const columns: Column<UserRow>[] = [
-    { key: "name", header: "Name", render: (r) => r.fullName },
+    {
+      key: "name",
+      header: "Name",
+      render: (r) => (
+        <div className="flex items-center gap-2.5">
+          <UserAvatar name={r.fullName} src={r.avatarUrl} size="sm" />
+          <span className="font-medium text-ink">{r.fullName}</span>
+        </div>
+      ),
+    },
     { key: "email", header: "Email", render: (r) => r.email },
     {
       key: "role",
@@ -74,7 +90,21 @@ export function UsersTable({
     {
       key: "status",
       header: "Status",
-      render: (r) => <StatusBadge status={r.isActive ? "ACTIVE" : "INACTIVE"} />,
+      render: (r) => (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <StatusBadge status={r.isActive ? "ACTIVE" : "INACTIVE"} />
+          {r.isActive && !r.passwordChangedAt ? (
+            <span className="rounded-full bg-warning-bg px-2 py-0.5 text-[10px] font-semibold text-warning">
+              Temp password
+            </span>
+          ) : null}
+          {r.isActive && (!r.phone || !r.profileEditedAt) ? (
+            <span className="rounded-full bg-bg-elevated px-2 py-0.5 text-[10px] font-semibold text-muted">
+              Profile pending
+            </span>
+          ) : null}
+        </div>
+      ),
     },
     ...(canManage
       ? [
@@ -91,18 +121,30 @@ export function UsersTable({
       : []),
   ];
 
+  const safePage = Math.min(page, Math.max(1, Math.ceil(filtered.length / PAGE_SIZE)));
+  const pagedRows = useMemo(
+    () => filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
+    [filtered, safePage],
+  );
+
   return (
     <>
       <DataToolbar
         search={search}
-        onSearchChange={setSearch}
+        onSearchChange={(v) => {
+          setSearch(v);
+          setPage(1);
+        }}
         searchPlaceholder="Search users…"
         filters={[
           {
             key: "role",
             label: "Role",
             value: roleFilter,
-            onChange: setRoleFilter,
+            onChange: (v) => {
+              setRoleFilter(v);
+              setPage(1);
+            },
             options: roles.map((role) => ({ label: role, value: role })),
           },
         ]}
@@ -121,7 +163,8 @@ export function UsersTable({
           )
         }
       />
-      <DataTable columns={columns} rows={filtered} emptyTitle="No users match" />
+      <DataTable columns={columns} rows={pagedRows} emptyTitle="No users match" />
+      <PaginationBar page={safePage} pageSize={PAGE_SIZE} total={filtered.length} onPageChange={setPage} />
     </>
   );
 }

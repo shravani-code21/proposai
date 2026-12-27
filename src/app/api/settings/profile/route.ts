@@ -3,15 +3,13 @@ import { z } from "zod";
 import { badRequest, notFound, requireApiUser } from "@/lib/api-auth";
 import { prisma } from "@/lib/db";
 import { audit } from "@/lib/workflow";
+import { phoneSchema } from "@/lib/validation";
 
 const PROFILE_EDIT_COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000;
 
 const updateProfileSchema = z
   .object({
-    phone: z
-      .string()
-      .trim()
-      .max(32)
+    phone: phoneSchema
       .nullable()
       .optional()
       .transform((v) => (v && v.length > 0 ? v : null)),
@@ -69,7 +67,8 @@ export async function PATCH(request: Request) {
   if (!currentUser) return notFound("User not found");
 
   const nextPhone = parsed.data.phone ?? null;
-  if (nextPhone === (currentUser.phone ?? null)) {
+  const isFirstSetup = !currentUser.profileEditedAt;
+  if (!isFirstSetup && nextPhone === (currentUser.phone ?? null)) {
     return NextResponse.json({
       ok: true,
       unchanged: true,

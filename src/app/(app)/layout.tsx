@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { requireAppSession } from "@/lib/app-session";
 import { getActiveProjectId } from "@/lib/project-context";
 import { canCreateProject } from "@/lib/rbac";
+import { extractAvatarFromPrefs } from "@/lib/avatar";
 import { isManagerOpsRole } from "@/lib/lead-scope";
 import { AppShellWrapper } from "./app-shell-wrapper";
 
@@ -10,7 +11,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const { user } = await requireAppSession();
   const activeProjectId = await getActiveProjectId();
 
-  const [leads, units, bookings, activeProject, projects] = await Promise.all([
+  const [leads, units, bookings, activeProject, projects, currentDbUser] = await Promise.all([
     prisma.projectLead.findMany({
       where: {
         tenantId: user.tenantId,
@@ -53,7 +54,17 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       orderBy: { name: "asc" },
       select: { id: true, name: true, city: true },
     }),
+    prisma.user.findUnique({
+      where: { id: user.id },
+      select: { passwordChangedAt: true, profileEditedAt: true, phone: true, preferences: true },
+    }),
   ]);
+
+  const avatarUrl = extractAvatarFromPrefs(currentDbUser?.preferences);
+  const onboarding = {
+    needsPasswordChange: !currentDbUser?.passwordChangedAt,
+    profileIncomplete: !currentDbUser?.phone || !currentDbUser?.profileEditedAt,
+  };
 
   const searchItems = [
     ...(canCreateProject(user.role)
@@ -112,11 +123,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         fullName: user.fullName,
         email: user.email,
         role: user.role,
+        avatarUrl,
       }}
       searchItems={searchItems}
       headerExtra={headerExtra}
       activeProject={activeProject}
       projects={projects}
+      onboarding={onboarding}
     >
       {children}
     </AppShellWrapper>

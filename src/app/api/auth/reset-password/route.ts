@@ -6,10 +6,11 @@ import { prisma } from "@/lib/db";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 import { assertSameOrigin } from "@/lib/security";
 import { notifyUsers } from "@/lib/integrations/notify";
+import { strongPasswordSchema } from "@/lib/validation";
 
 const schema = z.object({
   token: z.string().min(20),
-  password: z.string().min(8).max(128),
+  password: strongPasswordSchema,
 });
 
 function hashToken(token: string) {
@@ -52,7 +53,7 @@ export async function POST(request: Request) {
   await prisma.$transaction([
     prisma.user.update({
       where: { id: record.userId },
-      data: { passwordHash },
+      data: { passwordHash, passwordChangedAt: new Date() },
     }),
     prisma.passwordResetToken.update({
       where: { id: record.id },

@@ -12,12 +12,14 @@ import {
 } from "@/lib/password-tokens";
 import { canManageUsers, ROLES, roleLabel } from "@/lib/rbac";
 import { audit } from "@/lib/workflow";
+import { emailSchema, phoneSchema, strongPasswordSchema } from "@/lib/validation";
 
 const schema = z.object({
-  fullName: z.string().min(2).max(120),
-  email: z.string().email(),
-  phone: z.string().max(20).optional().nullable(),
+  fullName: z.string().trim().min(2, "Full name must be at least 2 characters.").max(120),
+  email: emailSchema,
+  phone: phoneSchema.optional().nullable(),
   role: z.enum(ROLES),
+  temporaryPassword: z.union([z.literal(""), strongPasswordSchema]).optional(),
 });
 
 export async function POST(request: Request) {
@@ -27,7 +29,9 @@ export async function POST(request: Request) {
   if (!actor.tenantId || !canManageUsers(actor.role)) return forbidden();
 
   const parsed = schema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return badRequest("Name, valid email and role are required");
+  if (!parsed.success) {
+    return badRequest(parsed.error.issues[0]?.message ?? "Name, valid email and role are required");
+  }
   const input = parsed.data;
   if (input.role === "SUPER_ADMIN" && actor.role !== "SUPER_ADMIN") {
     return forbidden("Only a super admin can invite another super admin");
@@ -38,6 +42,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "A user with this email already exists" }, { status: 409 });
   }
 
+  const tempPassword = input.temporaryPassword?.trim() || "";
+  const passwordPlain = tempPassword || randomBytes(24).toString("hex");
   const created = await prisma.user.create({
     data: {
       tenantId: actor.tenantId,
@@ -45,10 +51,22 @@ export async function POST(request: Request) {
       fullName: input.fullName.trim(),
       phone: input.phone?.trim() || null,
       role: input.role,
-      passwordHash: await bcrypt.hash(randomBytes(24).toString("hex"), 10),
+      // Cost 12 bcrypt hash; passwordChangedAt stays null so first login prompts a password update.
+      passwordHash: await bcrypt.hash(passwordPlain, 12),
+      passwordChangedAt: null,
+      profileEditedAt: null,
       isActive: true,
     },
-    select: { id: true, fullName: true, email: true, role: true, phone: true, isActive: true },
+    select: {
+      id: true,
+      fullName: true,
+      email: true,
+      role: true,
+      phone: true,
+      isActive: true,
+      passwordChangedAt: true,
+      profileEditedAt: true,
+    },
   });
 
   const tenant = await prisma.tenant.findUnique({
@@ -56,21 +74,28 @@ export async function POST(request: Request) {
     select: { name: true },
   });
   const inviteUrl = await createPasswordLink(created.id, INVITE_TTL_MS, new URL(request.url).origin);
-  const mail = await sendInviteEmail({
-    to: email,
-    name: created.fullName.split(" ")[0] || "there",
-    inviterName: actor.fullName,
-    workspace: tenant?.name ?? "PropOS",
-    role: roleLabel(created.role),
-    url: inviteUrl,
-  });
+  const mail = tempPassword
+    ? { ok: true as const, provider: "temp-password" as const }
+    : await sendInviteEmail({
+        to: email,
+        name: created.fullName.split(" ")[0] || "there",
+        inviterName: actor.fullName,
+        workspace: tenant?.name ?? "PropOS",
+        role: roleLabel(created.role),
+        url: inviteUrl,
+      });
 
-  await audit(actor, "user", created.id, "INVITE", { email, role: created.role });
+  await audit(actor, "user", created.id, "INVITE", {
+    email,
+    role: created.role,
+    usedTemporaryPassword: Boolean(tempPassword),
+  });
 
   return NextResponse.json({
     ok: true,
     user: created,
     emailed: mail.ok && mail.provider === "resend",
-    ...(exposeLinksInResponse() ? { inviteUrl } : {}),
+    usedTemporaryPassword: Boolean(tempPassword),
+    ...(exposeLinksInResponse() && !tempPassword ? { inviteUrl } : {}),
   });
 }

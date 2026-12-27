@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Download, Trash2 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
@@ -27,6 +28,7 @@ export function SheetActions({
   canExportSheet: boolean;
 }) {
   const router = useRouter();
+  const confirm = useConfirm();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -51,9 +53,13 @@ export function SheetActions({
   }
 
   async function deleteSheet() {
-    if (!window.confirm(`Delete call sheet "${sheetName}"? This cannot be undone.`)) {
-      return;
-    }
+    const ok = await confirm({
+      title: `Delete "${sheetName}"?`,
+      description: "This call sheet and its queue links will be permanently removed. This cannot be undone.",
+      confirmLabel: "Delete sheet",
+      variant: "danger",
+    });
+    if (!ok) return;
     setBusy(true);
     setError(null);
     try {

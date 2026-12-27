@@ -29,15 +29,20 @@ export function ProfileForm({
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const isFirstSetup = !profileEditedAt;
   const lastEdited = profileEditedAt ? new Date(profileEditedAt) : null;
   const nextEditDate = lastEdited ? new Date(lastEdited.getTime() + COOLDOWN_MS) : null;
   const isLocked = nextEditDate ? nextEditDate.getTime() > new Date().getTime() : false;
   const normalizedPhone = phone.trim() || null;
-  const isUnchanged = normalizedPhone === (initialPhone?.trim() || null);
+  const isUnchanged = !isFirstSetup && normalizedPhone === (initialPhone?.trim() || null);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (isLocked || isUnchanged) return;
+    if (normalizedPhone && !/^\+?[\d\s\-()]{7,20}$/.test(normalizedPhone)) {
+      setError("Enter a valid phone number (7–20 digits).");
+      return;
+    }
     setMessage(null);
     setError(null);
 
@@ -47,16 +52,21 @@ export function ProfileForm({
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ phone: normalizedPhone }),
+        signal: AbortSignal.timeout(15_000),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
         setError(data.error ?? "Could not update profile.");
         return;
       }
-      setMessage("Phone number updated. Next profile edit will be available in 30 days.");
+      setMessage(
+        isFirstSetup
+          ? "Profile setup complete! Next phone edit will be available in 30 days."
+          : "Phone number updated. Next profile edit will be available in 30 days.",
+      );
       router.refresh();
     } catch {
-      setError("Network error while saving profile.");
+      setError("Network error or timeout while saving profile.");
     } finally {
       setBusy(false);
     }
@@ -124,7 +134,7 @@ export function ProfileForm({
 
       <div className="flex items-center gap-2">
         <Button type="submit" variant="accent" disabled={busy || isLocked || isUnchanged}>
-          {busy ? "Saving…" : "Save phone number"}
+          {busy ? "Saving…" : isFirstSetup ? "Confirm & complete profile" : "Save phone number"}
         </Button>
       </div>
     </form>

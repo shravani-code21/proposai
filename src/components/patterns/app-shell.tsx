@@ -15,7 +15,9 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
+import { UserAvatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { iconForHref } from "@/lib/nav-icons";
 import type { NavGroup } from "@/lib/nav";
 import { canAccessApp, roleLabel, type Role } from "@/lib/rbac";
@@ -153,20 +155,36 @@ export function AppShell({
   headerExtra,
   activeProject,
   projects = [],
+  onboarding,
 }: {
   children: React.ReactNode;
   nav?: NavItem[];
   navGroups?: NavGroup[];
   brand?: string;
   portalLabel: string;
-  user: { fullName: string; email: string; role: Role };
+  user: { fullName: string; email: string; role: Role; avatarUrl?: string | null };
   onOpenSearch?: () => void;
   headerExtra?: React.ReactNode;
   activeProject?: { id: string; name: string } | null;
   projects?: ProjectOption[];
+  onboarding?: { needsPasswordChange: boolean; profileIncomplete: boolean };
 }) {
   const pathname = usePathname();
+  const confirm = useConfirm();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  async function handleSignOut() {
+    const ok = await confirm({
+      title: "Sign out of PropOS?",
+      description: "You can sign back in anytime with your email and password.",
+      confirmLabel: "Sign out",
+      variant: "warning",
+    });
+    if (!ok) return;
+    void signOut({ redirect: false }).finally(() => {
+      window.location.href = `${window.location.origin}/login`;
+    });
+  }
   const [collapsed, setCollapsed] = useState(false);
   const [hiddenGroups, setHiddenGroups] = useState<Record<string, boolean>>({});
 
@@ -285,22 +303,41 @@ export function AppShell({
             )}
           >
             {!collapsed ? (
-              <div className="flex items-start justify-between gap-2">
+              <div className="flex items-start gap-2.5">
+                <UserAvatar name={user.fullName} src={user.avatarUrl} size="sm" className="mt-0.5" />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-semibold text-ink">{user.fullName}</p>
+                  <div className="flex items-start justify-between gap-1.5">
+                    <p className="truncate text-[13px] font-semibold text-ink">{user.fullName}</p>
+                    <span className="shrink-0 rounded-md bg-accent-soft px-1.5 py-0.5 text-[9.5px] font-semibold text-accent-ink">
+                      {roleLabel(user.role)}
+                    </span>
+                  </div>
                   <p className="truncate text-[11px] text-muted">{user.email}</p>
+                  {canAccessApp(user.role) &&
+                  (onboarding?.profileIncomplete || onboarding?.needsPasswordChange) ? (
+                    <Link
+                      href={
+                        onboarding.needsPasswordChange
+                          ? "/settings/security?firstLogin=1"
+                          : "/settings/profile"
+                      }
+                      className="mt-1 inline-flex items-center gap-1 rounded-full bg-warning-bg px-2 py-0.5 text-[10px] font-semibold text-warning hover:underline"
+                    >
+                      <span className="h-1.5 w-1.5 rounded-full bg-warning" />
+                      {onboarding.needsPasswordChange
+                        ? "Update password"
+                        : "Profile incomplete"}
+                    </Link>
+                  ) : null}
                 </div>
-                <span className="shrink-0 rounded-md bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold text-accent-ink">
-                  {roleLabel(user.role)}
-                </span>
               </div>
             ) : (
-              <p
-                className="mx-auto flex h-8 w-8 items-center justify-center rounded-full bg-accent-soft text-xs font-semibold text-accent-ink"
-                title={user.fullName}
-              >
-                {user.fullName.slice(0, 1).toUpperCase() || "?"}
-              </p>
+              <div className="relative mx-auto w-fit" title={user.fullName}>
+                <UserAvatar name={user.fullName} src={user.avatarUrl} size="sm" />
+                {onboarding?.profileIncomplete || onboarding?.needsPasswordChange ? (
+                  <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-surface bg-warning" />
+                ) : null}
+              </div>
             )}
             <Button
               type="button"
@@ -310,11 +347,7 @@ export function AppShell({
                 "mt-1.5 h-8 border border-danger/25 bg-danger-bg font-medium text-danger hover:bg-danger/15 hover:text-danger",
                 collapsed ? "mx-auto flex" : "w-full justify-start",
               )}
-              onClick={() => {
-                void signOut({ redirect: false }).finally(() => {
-                  window.location.href = `${window.location.origin}/login`;
-                });
-              }}
+              onClick={() => void handleSignOut()}
               title="Sign out"
               aria-label="Sign out"
             >
@@ -367,7 +400,35 @@ export function AppShell({
           </div>
         </header>
 
-        <main className="w-full min-w-0 flex-1 px-3.5 py-3.5 pb-[calc(5.25rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-5 lg:px-8 lg:pb-8">
+        <main
+          key={pathname}
+          className="animate-fade-in w-full min-w-0 flex-1 px-3.5 py-3.5 pb-[calc(5.25rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-5 lg:px-8 lg:pb-8"
+        >
+          {canAccessApp(user.role) &&
+          (onboarding?.needsPasswordChange || onboarding?.profileIncomplete) &&
+          !pathname.startsWith("/settings/security") &&
+          !pathname.startsWith("/settings/profile") ? (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/40 bg-warning-bg px-4 py-2.5 text-[13px] text-ink">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="h-2 w-2 shrink-0 rounded-full bg-warning" />
+                <span>
+                  {onboarding.needsPasswordChange
+                    ? "Action required: Your password was set by an admin. Please update it now."
+                    : "Your profile is incomplete. Confirm your phone number to finish setup."}
+                </span>
+              </div>
+              <Link
+                href={
+                  onboarding.needsPasswordChange
+                    ? "/settings/security?firstLogin=1"
+                    : "/settings/profile"
+                }
+                className="shrink-0 rounded-lg bg-warning px-3 py-1 text-xs font-semibold text-white hover:opacity-90"
+              >
+                {onboarding.needsPasswordChange ? "Update password" : "Complete profile"}
+              </Link>
+            </div>
+          ) : null}
           {children}
         </main>
       </div>
@@ -476,19 +537,20 @@ export function AppShell({
             </div>
             <div className="relative z-10 shrink-0 border-t border-border bg-sidebar p-2.5">
               <div className="rounded-xl border border-border bg-surface p-2.5">
-                <p className="truncate text-sm font-semibold text-ink">{user.fullName}</p>
-                <p className="truncate text-xs text-muted">{user.email}</p>
-                <p className="mt-2 text-[12px] font-medium text-accent">{roleLabel(user.role)}</p>
+                <div className="flex items-center gap-2.5">
+                  <UserAvatar name={user.fullName} src={user.avatarUrl} size="md" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-ink">{user.fullName}</p>
+                    <p className="truncate text-xs text-muted">{user.email}</p>
+                    <p className="mt-0.5 text-[11px] font-semibold text-accent">{roleLabel(user.role)}</p>
+                  </div>
+                </div>
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
                   className="mt-2.5 w-full justify-start border border-danger/25 bg-danger-bg font-medium text-danger hover:bg-danger/15 hover:text-danger"
-                  onClick={() => {
-                void signOut({ redirect: false }).finally(() => {
-                  window.location.href = `${window.location.origin}/login`;
-                });
-              }}
+                  onClick={() => void handleSignOut()}
                 >
                   <LogOut className="h-3.5 w-3.5" />
                   Sign out

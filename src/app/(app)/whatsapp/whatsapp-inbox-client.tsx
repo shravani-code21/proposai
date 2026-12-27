@@ -656,6 +656,8 @@ export function WhatsAppInboxClient({
                                 <img
                                   src={m.mediaUrl}
                                   alt={m.mediaName || "image"}
+                                  loading="lazy"
+                                  decoding="async"
                                   className="max-h-64 w-auto rounded-lg object-cover"
                                 />
                               ) : m.type === "AUDIO" ? (

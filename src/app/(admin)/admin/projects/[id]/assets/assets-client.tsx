@@ -6,6 +6,7 @@ import { Pencil, Trash2 } from "lucide-react";
 import { ListPanel, PageSection } from "@/components/patterns/section";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -52,6 +53,7 @@ export function AssetsClient({
   initialBrief: ProjectBriefFormValues;
 }) {
   const router = useRouter();
+  const confirm = useConfirm();
   const [assets, setAssets] = useState(initialAssets);
   const [visibility, setVisibility] = useState("INTERNAL");
   const [category, setCategory] = useState<string>(ASSET_CATEGORIES[0].value);
@@ -155,6 +157,16 @@ export function AssetsClient({
   }
 
   async function onDelete(id: string) {
+    const asset = assets.find((a) => a.id === id);
+    const ok = await confirm({
+      title: "Delete this file?",
+      description: asset
+        ? `"${asset.name}" will be permanently removed and shared links may stop working.`
+        : "This file will be permanently removed.",
+      confirmLabel: "Delete file",
+      variant: "danger",
+    });
+    if (!ok) return;
     setDeletingId(id);
     setError(null);
     try {

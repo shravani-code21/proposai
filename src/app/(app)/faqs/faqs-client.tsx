@@ -6,6 +6,7 @@ import { Check, Copy, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { ListPanel, PageSection } from "@/components/patterns/section";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -37,6 +38,7 @@ export function FaqsClient({
   initialFaqs: FaqRow[];
 }) {
   const router = useRouter();
+  const confirm = useConfirm();
   const [faqs, setFaqs] = useState(initialFaqs);
   const [projectFilter, setProjectFilter] = useState(initialProjectId);
   const [categoryFilter, setCategoryFilter] = useState("ALL");
@@ -112,6 +114,13 @@ export function FaqsClient({
   }
 
   async function onDelete(faq: FaqRow) {
+    const ok = await confirm({
+      title: "Delete this FAQ?",
+      description: `"${faq.question}" will be permanently removed from ${faq.projectName}.`,
+      confirmLabel: "Delete FAQ",
+      variant: "danger",
+    });
+    if (!ok) return;
     setDeletingId(faq.id);
     setError(null);
     try {

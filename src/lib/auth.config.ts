@@ -38,6 +38,8 @@ export const authConfig = {
         token.role = user.role as Role;
         token.tenantId = user.tenantId;
         token.fullName = user.fullName;
+        token.needsPasswordChange = user.needsPasswordChange ?? false;
+        token.profileIncomplete = user.profileIncomplete ?? false;
       }
       return token;
     },
@@ -47,6 +49,8 @@ export const authConfig = {
         session.user.role = token.role as Role;
         session.user.tenantId = (token.tenantId as string | null) ?? null;
         session.user.fullName = (token.fullName as string) ?? session.user.name ?? "";
+        session.user.needsPasswordChange = Boolean(token.needsPasswordChange);
+        session.user.profileIncomplete = Boolean(token.profileIncomplete);
       }
       return session;
     },

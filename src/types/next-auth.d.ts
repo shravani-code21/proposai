@@ -8,6 +8,8 @@ declare module "next-auth" {
       role: Role;
       tenantId: string | null;
       fullName: string;
+      needsPasswordChange?: boolean;
+      profileIncomplete?: boolean;
     } & DefaultSession["user"];
   }
 
@@ -16,6 +18,8 @@ declare module "next-auth" {
     role: Role;
     tenantId: string | null;
     fullName: string;
+    needsPasswordChange?: boolean;
+    profileIncomplete?: boolean;
   }
 }
 
@@ -25,5 +29,8 @@ declare module "next-auth/jwt" {
     role: Role;
     tenantId: string | null;
     fullName: string;
+    needsPasswordChange?: boolean;
+    profileIncomplete?: boolean;
+    checkedAt?: number;
   }
 }
