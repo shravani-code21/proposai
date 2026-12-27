@@ -39,26 +39,26 @@ export function DataTable<T extends { id: string }>({
   return (
     <>
       {/* Mobile Card List */}
-      <div className={cn("space-y-2.5 sm:hidden", className)}>
+      <div className={cn("ios-stagger space-y-2.5 sm:hidden", className)}>
         {rows.map((row) => (
           <div
             key={row.id}
-            className="panel rounded-xl px-4 py-3.5 shadow-[var(--shadow-sm)] transition-colors active:bg-bg/70"
+            className="panel ios-press rounded-2xl px-3.5 py-3 shadow-[var(--shadow-sm)] active:bg-bg/70"
           >
             {primaryCol ? (
               <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0 flex-1 text-[15px] font-semibold text-ink">
+                <div className="min-w-0 flex-1 text-[13.5px] font-semibold text-ink">
                   {primaryCol.render(row)}
                 </div>
               </div>
             ) : null}
 
             {detailCols.length > 0 ? (
-              <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2.5 border-t border-border/70 pt-3">
+              <dl className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-border/70 pt-2.5">
                 {detailCols.map((col) => (
                   <div key={col.key} className="min-w-0">
-                    <dt className="text-[11px] font-medium text-muted">{col.header}</dt>
-                    <dd className="mt-0.5 break-words text-[13px] text-ink">
+                    <dt className="text-[10.5px] font-medium text-muted">{col.header}</dt>
+                    <dd className="mt-0.5 break-words text-[12px] text-ink">
                       {col.render(row)}
                     </dd>
                   </div>
@@ -67,9 +67,9 @@ export function DataTable<T extends { id: string }>({
             ) : null}
 
             {actionCols.length > 0 ? (
-              <div className="mt-3 flex flex-wrap items-center justify-end gap-3 border-t border-border/70 pt-2.5">
+              <div className="mt-2.5 flex flex-wrap items-center justify-end gap-2.5 border-t border-border/70 pt-2.5">
                 {actionCols.map((col) => (
-                  <div key={col.key} className="text-xs font-semibold">
+                  <div key={col.key} className="text-[11.5px] font-semibold">
                     {col.render(row)}
                   </div>
                 ))}

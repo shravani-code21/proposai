@@ -395,9 +395,9 @@ export default async function SalesDashboardPage() {
       <StatStrip items={stats} />
 
       {/* Row 2: 2-Column Action Workspace (stacks cleanly on mobile) */}
-      <div className="mb-8 grid gap-5 xl:grid-cols-[1.45fr_1fr] xl:items-start">
+      <div className="ios-stagger mb-6 grid gap-4 sm:mb-8 sm:gap-5 xl:grid-cols-[1.45fr_1fr] xl:items-start">
         {/* Left: Primary Work Queues */}
-        <div className="space-y-5">
+        <div className="space-y-4 sm:space-y-5">
           {isCaller ? (
             <PageSection
               title="Your call sheets"
@@ -596,7 +596,7 @@ export default async function SalesDashboardPage() {
         </div>
 
         {/* Right: Action Queues + Quick Actions */}
-        <div className="space-y-5">
+        <div className="space-y-4 sm:space-y-5">
           <PageSection
             title="Action queues"
             description="Jump straight into what needs a person."
@@ -650,19 +650,21 @@ export default async function SalesDashboardPage() {
           </PageSection>
 
           <PageSection title="Quick actions" className="mb-0">
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="ios-stagger grid grid-cols-2 gap-2.5 sm:gap-3">
               {shortcuts.map((s) => (
                 <Link
                   key={s.href + s.title}
                   href={s.href}
-                  className="tap-card flex flex-col gap-2 rounded-2xl border border-border bg-surface p-3.5 shadow-[var(--shadow-sm)] hover:border-accent/35"
+                  className="tap-card ios-press flex flex-col gap-2 rounded-2xl border border-border bg-surface p-3 shadow-[var(--shadow-sm)] hover:border-accent/35 sm:p-3.5"
                 >
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-soft text-accent">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent-soft text-accent sm:h-8 sm:w-8">
                     {s.icon}
                   </span>
                   <div className="min-w-0">
-                    <p className="truncate text-[13.5px] font-semibold text-ink">{s.title}</p>
-                    <p className="truncate text-[11.5px] text-muted">{s.blurb}</p>
+                    <p className="truncate text-[12.5px] font-semibold text-ink sm:text-[13.5px]">
+                      {s.title}
+                    </p>
+                    <p className="truncate text-[10.5px] text-muted sm:text-[11.5px]">{s.blurb}</p>
                   </div>
                 </Link>
               ))}

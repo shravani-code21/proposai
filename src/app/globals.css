@@ -38,6 +38,8 @@
   --sidebar-accent: #2563eb;
   --sidebar-border: #e5e7eb;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @theme inline {
@@ -114,8 +116,14 @@ textarea,
   touch-action: manipulation;
 }
 
-/* Prevent iOS Safari / Android Chrome auto-zoom on form focus */
+/* Prevent iOS Safari / Android Chrome auto-zoom on form focus + refined mobile scale */
 @media (max-width: 767px) {
+  body {
+    font-size: 13.5px;
+    line-height: 1.45;
+    letter-spacing: -0.009em;
+  }
+
   input,
   select,
   textarea {
@@ -319,4 +327,104 @@ h1 {
   background: linear-gradient(90deg, #eef1f6 25%, #f7f9fc 50%, #eef1f6 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s ease-in-out infinite;
+}
+
+/* iOS-grade soft spring transitions & micro-interactions */
+@keyframes ios-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.994);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ios-sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ios-drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes ios-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ios-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ios-page-enter {
+  animation: ios-page-in 0.34s var(--ease-ios) both;
+}
+
+.ios-sheet-enter {
+  animation: ios-sheet-up 0.32s var(--ease-ios) both;
+}
+
+.ios-drawer-enter {
+  animation: ios-drawer-in 0.3s var(--ease-ios) both;
+}
+
+.ios-fade-enter {
+  animation: ios-fade-in 0.22s var(--ease-ios) both;
+}
+
+.ios-press {
+  transition:
+    transform 140ms var(--ease-ios),
+    background-color 160ms var(--ease-ios),
+    border-color 160ms var(--ease-ios);
+}
+
+.ios-press:active {
+  transform: scale(0.97);
+}
+
+.ios-stagger > * {
+  animation: ios-rise-in 0.36s var(--ease-ios) both;
+}
+.ios-stagger > *:nth-child(1) { animation-delay: 20ms; }
+.ios-stagger > *:nth-child(2) { animation-delay: 55ms; }
+.ios-stagger > *:nth-child(3) { animation-delay: 90ms; }
+.ios-stagger > *:nth-child(4) { animation-delay: 125ms; }
+.ios-stagger > *:nth-child(5) { animation-delay: 155ms; }
+.ios-stagger > *:nth-child(6) { animation-delay: 185ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ios-page-enter,
+  .ios-sheet-enter,
+  .ios-drawer-enter,
+  .ios-fade-enter,
+  .ios-stagger > *,
+  .shimmer {
+    animation: none !important;
+  }
 }

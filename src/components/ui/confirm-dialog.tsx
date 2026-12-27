@@ -77,9 +77,9 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
             type="button"
             aria-label="Close confirmation dialog"
             onClick={() => close(false)}
-            className="absolute inset-0 bg-ink/45 backdrop-blur-[2px] transition-opacity"
+            className="ios-fade-enter absolute inset-0 bg-ink/40 backdrop-blur-[3px]"
           />
-          <div className="animate-fade-in relative z-10 w-full max-w-md rounded-2xl border border-border bg-surface p-5 shadow-2xl sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+          <div className="ios-sheet-enter relative z-10 w-full max-w-md rounded-2xl border border-border bg-surface p-4 shadow-2xl sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
             <div className="flex items-start gap-3.5">
               <span
                 className={cn(

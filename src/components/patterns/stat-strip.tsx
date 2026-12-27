@@ -26,7 +26,7 @@ const TONE_VALUE: Record<NonNullable<StatItem["tone"]>, string> = {
   danger: "text-danger",
 };
 
-/** 4-card KPI grid — real bordered white cards on BOTH mobile (2x2) and desktop (4-col). */
+/** 4-card KPI grid — standardized padding, iOS staggered entrance, tighter mobile type scale. */
 export function StatStrip({
   items,
   className,
@@ -37,7 +37,7 @@ export function StatStrip({
   return (
     <div
       className={cn(
-        "mb-5 grid grid-cols-2 gap-2.5 sm:mb-6 sm:gap-3.5 lg:grid-cols-4",
+        "ios-stagger mb-4 grid grid-cols-2 gap-2.5 sm:mb-6 sm:gap-3.5 lg:grid-cols-4",
         className,
       )}
     >
@@ -45,14 +45,14 @@ export function StatStrip({
         const tone = item.tone ?? "default";
         const content = (
           <div className="flex h-full flex-col justify-between gap-2">
-            <div className="flex items-start justify-between gap-2">
-              <p className="text-[12px] font-medium leading-snug text-muted sm:text-[13px]">
+            <div className="flex items-start justify-between gap-1.5">
+              <p className="text-[11px] font-medium leading-snug text-muted sm:text-[12.5px]">
                 {item.label}
               </p>
               {item.icon ? (
                 <span
                   className={cn(
-                    "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg",
+                    "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg sm:h-8 sm:w-8",
                     TONE_ICON_BG[tone],
                   )}
                 >
@@ -63,14 +63,14 @@ export function StatStrip({
             <div>
               <p
                 className={cn(
-                  "break-words text-[1.45rem] font-semibold leading-none tracking-tight tabular-nums sm:text-[1.75rem]",
+                  "break-words text-[1.28rem] font-semibold leading-none tracking-tight tabular-nums sm:text-[1.7rem]",
                   TONE_VALUE[tone],
                 )}
               >
                 {item.value}
               </p>
               {item.hint ? (
-                <p className="mt-1.5 text-[11px] font-medium text-muted sm:text-[12px]">
+                <p className="mt-1 truncate text-[10.5px] font-medium text-muted sm:mt-1.5 sm:text-[11.5px]">
                   {item.hint}
                 </p>
               ) : null}
@@ -79,8 +79,8 @@ export function StatStrip({
         );
 
         const cardCls = cn(
-          "rounded-2xl border border-border bg-surface p-3.5 shadow-[var(--shadow-sm)] sm:p-4.5",
-          item.href && "tap-card hover:border-accent/35",
+          "rounded-2xl border border-border bg-surface p-3 shadow-[var(--shadow-sm)] sm:p-4",
+          item.href && "tap-card ios-press hover:border-accent/35",
         );
 
         return item.href ? (

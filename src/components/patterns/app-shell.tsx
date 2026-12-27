@@ -356,7 +356,7 @@ export function AppShell({
       </aside>
 
       <div className="app-canvas flex min-w-0 flex-1 flex-col lg:h-full lg:overflow-y-auto">
-        <header className="glass-header sticky top-0 z-40 flex min-h-14 shrink-0 items-center gap-2.5 border-b border-border/80 bg-surface/90 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-md sm:gap-3 sm:px-6 lg:border-b-0 lg:bg-transparent lg:backdrop-blur-none">
+        <header className="glass-header sticky top-0 z-40 flex min-h-13 shrink-0 items-center gap-2 border-b border-border/80 bg-surface/88 px-3.5 pt-[env(safe-area-inset-top)] backdrop-blur-xl sm:min-h-14 sm:gap-3 sm:px-6 lg:border-b-0 lg:bg-transparent lg:px-8 lg:backdrop-blur-none">
           <Button
             type="button"
             variant="ghost"
@@ -399,7 +399,7 @@ export function AppShell({
 
         <main
           key={pathname}
-          className="animate-fade-in w-full min-w-0 flex-1 px-3.5 py-3.5 pb-[calc(5.25rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-5 lg:px-8 lg:pb-8"
+          className="ios-page-enter w-full min-w-0 flex-1 px-4 py-3.5 pb-[calc(5.75rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-5 lg:px-8 lg:py-6 lg:pb-8"
         >
           {canAccessApp(user.role) &&
           (onboarding?.needsPasswordChange || onboarding?.profileIncomplete) &&
@@ -434,7 +434,7 @@ export function AppShell({
       {bottomItems.length > 0 ? (
         <nav
           aria-label="Quick navigation"
-          className="fixed inset-x-0 bottom-0 z-40 border-t border-border/90 bg-surface/95 px-1.5 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_24px_-8px_rgba(15,23,42,0.08)] backdrop-blur-lg lg:hidden"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-border/85 bg-surface/92 px-2 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_28px_-10px_rgba(15,23,42,0.1)] backdrop-blur-xl lg:hidden"
         >
           <div
             className="grid items-stretch"
@@ -456,22 +456,19 @@ export function AppShell({
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "relative flex min-h-[58px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[10.5px] font-medium transition-all duration-150 active:scale-95",
+                    "relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[10px] font-medium transition-all duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-90",
                     active ? "font-semibold text-accent" : "text-muted hover:text-ink",
                   )}
                 >
-                  {active ? (
-                    <span className="absolute top-0 h-[2.5px] w-8 rounded-full bg-accent" />
-                  ) : null}
                   <span
                     className={cn(
-                      "flex h-7 w-11 items-center justify-center rounded-full transition-colors",
-                      active && "bg-accent-soft text-accent",
+                      "flex h-7 w-11 items-center justify-center rounded-full transition-all duration-200 ease-[cubic-bezier(0.32,0.72,0,1)]",
+                      active && "bg-accent-soft text-accent shadow-[inset_0_0_0_1px_rgba(37,99,235,0.1)]",
                     )}
                   >
-                    <Icon className="h-[19px] w-[19px]" strokeWidth={active ? 2.2 : 1.85} />
+                    <Icon className="h-[18px] w-[18px]" strokeWidth={active ? 2.25 : 1.8} />
                   </span>
-                  <span className="max-w-full truncate">{shortLabel}</span>
+                  <span className="max-w-full truncate tracking-[-0.01em]">{shortLabel}</span>
                 </Link>
               );
             })}
@@ -479,15 +476,15 @@ export function AppShell({
               <button
                 type="button"
                 onClick={() => setMobileOpen(true)}
-                className="relative flex min-h-[58px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[10.5px] font-medium text-muted transition-all duration-150 hover:text-ink active:scale-95"
+                className="relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[10px] font-medium text-muted transition-all duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] hover:text-ink active:scale-90"
               >
                 <span className="relative flex h-7 w-11 items-center justify-center rounded-full">
-                  <Menu className="h-[19px] w-[19px]" strokeWidth={1.85} />
+                  <Menu className="h-[18px] w-[18px]" strokeWidth={1.8} />
                   {onboarding?.profileIncomplete || onboarding?.needsPasswordChange ? (
                     <span className="absolute right-2 top-0.5 h-2 w-2 rounded-full border border-surface bg-warning" />
                   ) : null}
                 </span>
-                <span>More</span>
+                <span className="tracking-[-0.01em]">More</span>
               </button>
             ) : null}
           </div>
@@ -498,11 +495,11 @@ export function AppShell({
         <div className="fixed inset-0 z-50 lg:hidden">
           <button
             type="button"
-            className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]"
+            className="ios-fade-enter absolute inset-0 bg-ink/40 backdrop-blur-[3px]"
             onClick={() => setMobileOpen(false)}
             aria-label="Close menu"
           />
-          <aside className="relative z-10 flex h-full w-[18.5rem] max-w-[85vw] flex-col border-r border-border bg-sidebar pb-[env(safe-area-inset-bottom)] text-sidebar-text shadow-xl">
+          <aside className="ios-drawer-enter relative z-10 flex h-full w-[17.5rem] max-w-[84vw] flex-col border-r border-border bg-sidebar pb-[env(safe-area-inset-bottom)] text-sidebar-text shadow-2xl">
             <div className="flex items-center justify-between gap-2 px-4 py-4">
               <div className="flex min-w-0 items-center gap-2.5">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-ink text-white">

@@ -16,15 +16,19 @@ export function PageSection({
   className?: string;
 }) {
   return (
-    <section className={cn("mb-8", className)}>
+    <section className={cn("mb-5 sm:mb-7", className)}>
       {title || action ? (
-        <div className="mb-3 flex items-baseline justify-between gap-3">
+        <div className="mb-2.5 flex items-baseline justify-between gap-2.5 sm:mb-3 sm:gap-3">
           <div className="min-w-0">
             {title ? (
-              <h2 className="text-[15px] font-semibold tracking-tight text-ink">{title}</h2>
+              <h2 className="text-[13.5px] font-semibold tracking-tight text-ink sm:text-[15px]">
+                {title}
+              </h2>
             ) : null}
             {description ? (
-              <p className="mt-0.5 text-[13px] text-muted">{description}</p>
+              <p className="mt-0.5 text-[11.5px] leading-snug text-muted sm:text-[13px]">
+                {description}
+              </p>
             ) : null}
           </div>
           {action ? <div className="shrink-0">{action}</div> : null}
@@ -60,7 +64,7 @@ export function ListRow({
   href?: string;
 }) {
   const base =
-    "flex flex-col gap-1 px-4 py-3.5 transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] sm:flex-row sm:items-center sm:justify-between sm:gap-4";
+    "flex flex-col gap-1 px-3.5 py-3 transition-colors duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-4 sm:py-3.5";
 
   if (href) {
     return (

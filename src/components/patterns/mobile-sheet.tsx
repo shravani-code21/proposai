@@ -63,12 +63,12 @@ export function MobileSheet({
       <button
         type="button"
         aria-label="Close panel"
-        className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]"
+        className="ios-fade-enter absolute inset-0 bg-ink/40 backdrop-blur-[3px]"
         onClick={onClose}
       />
       <aside
         className={cn(
-          "relative z-10 flex h-[92dvh] max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl border-t border-border bg-surface shadow-2xl sm:h-dvh sm:max-h-dvh sm:rounded-none sm:border-l sm:border-t-0",
+          "ios-sheet-enter relative z-10 flex h-[92dvh] max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl border-t border-border bg-surface shadow-2xl sm:h-dvh sm:max-h-dvh sm:rounded-none sm:border-l sm:border-t-0",
           maxWidthClass,
           className,
         )}
