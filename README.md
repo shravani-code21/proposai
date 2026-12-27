@@ -6,36 +6,26 @@ Multi-project real estate operating system — Next.js + TypeScript + Prisma.
 
 ```bash
 npm install
-npm run db:setup
+npm run db:push
+npx tsx scripts/cleanup-dummy-data.ts
 npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
 
-### Seed accounts (password: `password123`)
+### Active accounts (temporary password: `password123` — change on first login)
 
-| Email | Role |
-| --- | --- |
-| superadmin@propos.ai | Super Admin (full access) |
-| director@propos.ai | Director |
-| head@propos.ai | Project Head |
-| manager@propos.ai | Sales Manager |
-| caller@propos.ai | Telecaller |
-| field@propos.ai | Field Sales |
-| cp@propos.ai | Channel Partner |
-| postsales@propos.ai | Post-Sales |
-| accounts@propos.ai | Accounts |
-| buyer@propos.ai | Buyer |
-
-## Core flow
-
-1. Sign in → land on role home
-2. Open **Projects** → choose **Work on this** (scopes leads, inventory, search)
-3. Telecallers update leads manually on the lead detail page
-4. Admins use `/admin` for users, imports, finance, audit
+| Email | Role | Name |
+| --- | --- | --- |
+| superadmin@propos.ai | Super Admin | Admin |
+| tanisha@propos.ai | Telecaller | Tanisha Kulkarni |
+| shreya@propos.ai | Telecaller | Shreya Deshmukh |
+| rohit@propos.ai | Telecaller | Rohit Verma |
+| siddhesh@propos.ai | Telecaller | Siddhesh Sawant |
+| shalini@propos.ai | Telecaller | Shalini Rao |
 
 ## Scripts
 
 - `npm run dev` — development
 - `npm run build` — production build
-- `npm run db:setup` — schema + seed
+- `npm run db:push` — push Prisma schema

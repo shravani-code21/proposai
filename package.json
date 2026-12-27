@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "vercel-build": "prisma db push && tsx scripts/seed-if-empty.ts && tsx scripts/seed-demo-callers.ts && next build",
+    "vercel-build": "prisma db push && tsx scripts/seed-demo-callers.ts && tsx scripts/cleanup-dummy-data.ts && next build",
     "start": "next start",
     "lint": "eslint",
     "db:push": "prisma db push",

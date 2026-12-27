@@ -23,8 +23,6 @@ export default async function WhatsAppPage({
               "FIELD_SALES",
               "SALES_MANAGER",
               "PROJECT_HEAD",
-              "DIRECTOR",
-              "SUPER_ADMIN",
             ],
           },
         },
